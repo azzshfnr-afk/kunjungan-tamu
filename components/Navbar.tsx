@@ -27,8 +27,8 @@ export function Navbar({ halamanAktif }: { halamanAktif?: string }) {
                         priority 
                     />
                     <div className="hidden md:flex items-center">
-                        <span className="font-bold text-base text-gray-800">Registrasi Kunjungan Tamu</span>
-                        <span className="text-xs text-gray-500 border-l border-gray-200 pl-2.5 ml-2.5"> PT Pupuk Kujang </span>
+                        <span className="font-extrabold text-base text-green-600 tracking-tight">SMARTVIS</span>
+                        <span className="text-xs text-gray-500 border-l border-gray-200 pl-2.5 ml-2.5">Registrasi Kunjungan Tamu · PT Pupuk Kujang</span>
                     </div>
                 </button>
 

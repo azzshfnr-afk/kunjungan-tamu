@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
+import VipRegistrationDialog from "./VipRegistrationDialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
@@ -37,6 +38,7 @@ type Visitor = {
   checkin: string | null;
   checkout: string | null;
   statusDb: string;
+  statusAkses: string;
   tipeTamu: TipeTamu;
   anggotaRombongan: AnggotaRombongan[];
 };
@@ -53,6 +55,7 @@ type VisitorApi = {
   checkin: string | null;
   checkout: string | null;
   status: string | null;
+  statusAkses?: string | null;
   tanggalKunjungan: string | null;
   tipeTamu?: string | null;
   anggotaRombongan?: AnggotaRombongan[];
@@ -130,6 +133,52 @@ function TipeBadge({ tipe }: { tipe: TipeTamu }) {
   );
 }
 
+/** Status yang masih bisa diperpanjang check-out-nya. */
+const STATUS_AKTIF_INTERVENSI = [
+  "DISETUJUI", "DI_KAWASAN", "DI_AREA_GEDUNG", "DI_LOBBY", "BERTEMU_KARYAWAN",
+];
+
+/** Tombol intervensi super admin per tamu (setujui/tolak/perpanjang/ubah jadwal). */
+function AksiTamu({
+  item,
+  onAksi,
+  busyId,
+}: {
+  item: Visitor;
+  onAksi: (aksi: string, item: Visitor) => void;
+  busyId: string | null;
+}) {
+  const busy = busyId === item.id;
+  const sa = item.statusAkses;
+  const bisaPutus = sa === "MENUNGGU_PERSETUJUAN";
+  const bisaPerpanjang = STATUS_AKTIF_INTERVENSI.includes(sa);
+  const bisaUbahJadwal = sa !== "SELESAI" && sa !== "DITOLAK" && sa !== "DIBATALKAN";
+  const bisaBatal = !["SELESAI", "DITOLAK", "DIBATALKAN"].includes(sa);
+
+  const btn = "rounded-lg border px-2 py-1 text-[11px] font-medium disabled:opacity-50 disabled:cursor-not-allowed";
+  return (
+    <div className="flex flex-wrap gap-1.5" onClick={(e) => e.stopPropagation()}>
+      {bisaPutus && (
+        <>
+          <button disabled={busy} onClick={() => onAksi("SETUJUI", item)} className={`${btn} border-green-200 bg-green-50 text-green-700 hover:bg-green-100`}>Setujui</button>
+          <button disabled={busy} onClick={() => onAksi("TOLAK", item)} className={`${btn} border-red-200 bg-red-50 text-red-700 hover:bg-red-100`}>Tolak</button>
+        </>
+      )}
+      {bisaPerpanjang && (
+        <button disabled={busy} onClick={() => onAksi("PERPANJANG", item)} className={`${btn} border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100`}>Perpanjang</button>
+      )}
+      {bisaUbahJadwal && (
+        <button disabled={busy} onClick={() => onAksi("UBAH_JADWAL", item)} className={`${btn} border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100`}>Ubah Jadwal</button>
+      )}
+      {bisaBatal && (
+        <button disabled={busy} onClick={() => onAksi("BATAL", item)} className={`${btn} border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100`}>Batal</button>
+      )}
+      {/* Override = kuasa super admin; ditolak server untuk peran KARYAWAN. */}
+      <button disabled={busy} onClick={() => onAksi("OVERRIDE", item)} className={`${btn} border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100`}>Override</button>
+    </div>
+  );
+}
+
 function RombonganExpandRow({
   anggota,
   colSpan,
@@ -173,9 +222,13 @@ function RombonganExpandRow({
 function OverviewRow({
   item,
   index,
+  onAksi,
+  busyId,
 }: {
   item: Visitor;
   index: number;
+  onAksi: (aksi: string, item: Visitor) => void;
+  busyId: string | null;
 }) {
   const [expanded, setExpanded] = useState(false);
   const hasRombongan = item.anggotaRombongan && item.anggotaRombongan.length > 0;
@@ -215,6 +268,7 @@ function OverviewRow({
             : <span className="text-slate-400">-</span>}
         </TableCell>
         <TableCell><StatusBadge status={getStatus(item)} /></TableCell>
+        <TableCell><AksiTamu item={item} onAksi={onAksi} busyId={busyId} /></TableCell>
         <TableCell className="text-center w-8">
           {hasRombongan && (
             <span className="text-slate-400">
@@ -227,7 +281,7 @@ function OverviewRow({
       </TableRow>
 
       {hasRombongan && expanded && (
-        <RombonganExpandRow anggota={item.anggotaRombongan} colSpan={11} />
+        <RombonganExpandRow anggota={item.anggotaRombongan} colSpan={12} />
       )}
     </>
   );
@@ -236,9 +290,13 @@ function OverviewRow({
 function UpcomingRow({
   item,
   index,
+  onAksi,
+  busyId,
 }: {
   item: Visitor;
   index: number;
+  onAksi: (aksi: string, item: Visitor) => void;
+  busyId: string | null;
 }) {
   const [expanded, setExpanded] = useState(false);
   const hasRombongan = item.anggotaRombongan && item.anggotaRombongan.length > 0;
@@ -268,6 +326,7 @@ function UpcomingRow({
         <TableCell>{item.visitDate.toLocaleDateString("id-ID")}</TableCell>
         <TableCell>{item.karyawan}</TableCell>
         <TableCell><StatusBadge status={getStatus(item)} /></TableCell>
+        <TableCell><AksiTamu item={item} onAksi={onAksi} busyId={busyId} /></TableCell>
         <TableCell className="text-center w-8">
           {hasRombongan && (
             <span className="text-slate-400">
@@ -280,7 +339,7 @@ function UpcomingRow({
       </TableRow>
 
       {hasRombongan && expanded && (
-        <RombonganExpandRow anggota={item.anggotaRombongan} colSpan={10} />
+        <RombonganExpandRow anggota={item.anggotaRombongan} colSpan={11} />
       )}
     </>
   );
@@ -293,6 +352,14 @@ export default function Page() {
   const [error, setError]                 = useState<string | null>(null);
   const [currentDateTime, setCurrentDateTime] = useState(new Date());
   const [selectedYear, setSelectedYear]   = useState<string>(new Date().getFullYear().toString());
+  const [busyId, setBusyId]               = useState<string | null>(null);
+
+  // Filter monitoring agregat (Fase 1). Default rentang = hari ini.
+  const isoHariIni = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD lokal
+  const [filterDep, setFilterDep]         = useState<string>("");
+  const [filterStatus, setFilterStatus]   = useState<string>("");
+  const [filterDari, setFilterDari]       = useState<string>(isoHariIni);
+  const [filterSampai, setFilterSampai]   = useState<string>(isoHariIni);
 
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 8 }, (_, i) => (currentYear - 2 + i).toString());
@@ -319,6 +386,7 @@ export default function Page() {
         visitTime:  item.visitTime,
         visitDate:  new Date(item.visitDate),
         statusDb:   item.status ?? "Menunggu",
+        statusAkses: item.statusAkses ?? "",
         checkin:    formatJam(item.checkin),
         checkout:   formatJam(item.checkout),
         tipeTamu:   item.tipeTamu === "vip" ? "vip" : "regular",
@@ -339,21 +407,110 @@ export default function Page() {
     return () => clearInterval(interval);
   }, [fetchData]);
 
+  // Intervensi super admin lintas departemen (pakai PATCH /api/tamu yang sudah
+  // mengizinkan peran ADMIN). Input waktu lewat prompt "YYYY-MM-DD HH:mm" (WIB)
+  // dikirim sebagai tanggal+jam agar server menerapkan offset Asia/Jakarta.
+  const pisahWaktu = (s: string): { tgl: string; jam: string } | null => {
+    const [tgl, jam] = s.trim().split(/[ T]/);
+    if (!tgl || !jam || !/^\d{4}-\d{2}-\d{2}$/.test(tgl) || !/^\d{2}:\d{2}$/.test(jam)) return null;
+    return { tgl, jam };
+  };
+
+  const handleAksi = async (aksi: string, item: Visitor) => {
+    const body: Record<string, unknown> = { idTamu: Number(item.id), aksi };
+
+    if (aksi === "SETUJUI") {
+      if (!window.confirm(`Setujui kunjungan ${item.name}?`)) return;
+    } else if (aksi === "TOLAK") {
+      const alasan = window.prompt(`Alasan penolakan untuk ${item.name}:`, "");
+      if (alasan === null) return;
+      body.alasan = alasan;
+    } else if (aksi === "PERPANJANG") {
+      const s = window.prompt("Waktu check-out baru (YYYY-MM-DD HH:mm, WIB):", "");
+      if (!s) return;
+      const w = pisahWaktu(s);
+      if (!w) { alert("Format waktu tidak valid. Contoh: 2026-11-30 17:00"); return; }
+      body.tanggalCheckOut = w.tgl; body.jamCheckOut = w.jam;
+    } else if (aksi === "UBAH_JADWAL") {
+      const sIn = window.prompt("Check-IN baru (YYYY-MM-DD HH:mm, WIB) — kosongkan untuk tetap:", "");
+      if (sIn === null) return;
+      const sOut = window.prompt("Check-OUT baru (YYYY-MM-DD HH:mm, WIB) — kosongkan untuk tetap:", "");
+      if (sOut === null) return;
+      if (sIn.trim()) { const w = pisahWaktu(sIn); if (!w) { alert("Format check-in tidak valid."); return; } body.tanggalCheckIn = w.tgl; body.jamCheckIn = w.jam; }
+      if (sOut.trim()) { const w = pisahWaktu(sOut); if (!w) { alert("Format check-out tidak valid."); return; } body.tanggalCheckOut = w.tgl; body.jamCheckOut = w.jam; }
+      if (!body.tanggalCheckIn && !body.tanggalCheckOut) { alert("Isi minimal salah satu waktu."); return; }
+    } else if (aksi === "BATAL") {
+      if (!window.confirm(`Batalkan kunjungan ${item.name}?`)) return;
+      const alasan = window.prompt("Alasan pembatalan (opsional):", "");
+      if (alasan === null) return;
+      if (alasan.trim()) body.alasan = alasan.trim();
+    } else if (aksi === "OVERRIDE") {
+      const opsi = "MENUNGGU_PERSETUJUAN, DISETUJUI, DITOLAK, DIBATALKAN, DI_KAWASAN, DI_AREA_GEDUNG, DI_LOBBY, BERTEMU_KARYAWAN, SELESAI";
+      const statusBaru = window.prompt(`Override status ${item.name} ke salah satu:\n${opsi}`, item.statusAkses || "");
+      if (!statusBaru) return;
+      body.statusBaru = statusBaru.trim().toUpperCase();
+      const alasan = window.prompt("Alasan override (opsional):", "");
+      if (alasan === null) return;
+      if (alasan.trim()) body.alasan = alasan.trim();
+    }
+
+    try {
+      setBusyId(item.id);
+      const res = await fetch("/api/tamu", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      alert(data?.message ?? (res.ok ? "Berhasil." : "Gagal memproses."));
+      if (res.ok) await fetchData();
+    } catch {
+      alert("Terjadi kesalahan saat menghubungi server.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const filteredByYear = dashboardData.filter(
     (item) => item.visitDate.getFullYear().toString() === selectedYear
   );
 
   const todayString = new Date().toDateString();
 
-  const todayData = dashboardData.filter((item) => {
-    const isToday = item.visitDate.toDateString() === todayString;
+  // Daftar departemen unik untuk dropdown filter.
+  const departemenList = Array.from(
+    new Set(dashboardData.map((d) => d.departemen).filter(Boolean))
+  ).sort();
+
+  // Dataset terfilter (monitoring agregat lintas departemen): rentang tanggal +
+  // departemen + status + pencarian. Semua dihitung di klien dari data lengkap.
+  const dataTerfilter = dashboardData.filter((item) => {
+    const tglIso = item.visitDate.toLocaleDateString("en-CA");
+    if (filterDari && tglIso < filterDari) return false;
+    if (filterSampai && tglIso > filterSampai) return false;
+    if (filterDep && item.departemen !== filterDep) return false;
+    if (filterStatus && getStatus(item) !== filterStatus) return false;
     const keyword = search.toLowerCase();
-    const matchesSearch =
+    if (!keyword) return true;
+    return (
       (item.name || "").toLowerCase().includes(keyword) ||
       String(item.id || "").toLowerCase().includes(keyword) ||
-      (item.instansi || "").toLowerCase().includes(keyword);
-    return isToday && matchesSearch;
+      (item.instansi || "").toLowerCase().includes(keyword)
+    );
   });
+
+  // Rekap per departemen (dari hasil filter), diurut terbanyak.
+  const perDepartemen = Object.entries(
+    dataTerfilter.reduce<Record<string, number>>((acc, i) => {
+      const d = i.departemen || "—";
+      acc[d] = (acc[d] ?? 0) + 1;
+      return acc;
+    }, {})
+  ).sort((a, b) => b[1] - a[1]);
+
+  const resetFilter = () => {
+    setFilterDep(""); setFilterStatus(""); setFilterDari(isoHariIni); setFilterSampai(isoHariIni); setSearch("");
+  };
 
   const upcomingData = filteredByYear.filter((item) => {
     const itemDate    = new Date(item.visitDate.toDateString());
@@ -366,10 +523,10 @@ export default function Page() {
     return itemDate > currentDate && matchesSearch;
   });
 
-  const total   = filteredByYear.length;
-  const selesai = filteredByYear.filter((i) => getStatus(i) === "Selesai").length;
-  const pending = filteredByYear.filter((i) => getStatus(i) === "Pending").length;
-  const ditolak = filteredByYear.filter((i) => getStatus(i) === "Ditolak").length;
+  const total   = dataTerfilter.length;
+  const selesai = dataTerfilter.filter((i) => getStatus(i) === "Selesai").length;
+  const pending = dataTerfilter.filter((i) => getStatus(i) === "Pending").length;
+  const ditolak = dataTerfilter.filter((i) => getStatus(i) === "Ditolak").length;
 
   return (
     <div className="flex flex-col space-y-6 w-full">
@@ -391,6 +548,7 @@ export default function Page() {
           </div>
         </div>
         <div className="flex items-center gap-4">
+          <VipRegistrationDialog onSaved={fetchData} />
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Periode:</span>
             <Select value={selectedYear} onValueChange={setSelectedYear}>
@@ -434,23 +592,66 @@ export default function Page() {
 
         <TabsContent value="overview" className="flex flex-col space-y-6 m-0 outline-none">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <StatCard title={`Total Tamu ${selectedYear}`} value={loading ? 0 : total}   icon={<Users />}       color="blue" />
-            <StatCard title="Tamu Selesai"                 value={loading ? 0 : selesai} icon={<CheckCircle />} color="green" />
-            <StatCard title="Tamu Pending"                 value={loading ? 0 : pending} icon={<Clock />}       color="yellow" />
-            <StatCard title="Tamu Ditolak"                 value={loading ? 0 : ditolak} icon={<XCircle />}     color="red" />
+            <StatCard title="Total (hasil filter)" value={loading ? 0 : total}   icon={<Users />}       color="blue" />
+            <StatCard title="Selesai"              value={loading ? 0 : selesai} icon={<CheckCircle />} color="green" />
+            <StatCard title="Pending"              value={loading ? 0 : pending} icon={<Clock />}       color="yellow" />
+            <StatCard title="Ditolak"              value={loading ? 0 : ditolak} icon={<XCircle />}     color="red" />
           </div>
+
+          {/* Filter monitoring agregat lintas departemen */}
+          <div className="rounded-xl border bg-background shadow-sm p-4 flex flex-wrap items-end gap-3">
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-medium text-muted-foreground">Dari tanggal</label>
+              <Input type="date" value={filterDari} onChange={(e) => setFilterDari(e.target.value)} className="h-9 w-40" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-medium text-muted-foreground">Sampai tanggal</label>
+              <Input type="date" value={filterSampai} onChange={(e) => setFilterSampai(e.target.value)} className="h-9 w-40" />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-medium text-muted-foreground">Departemen</label>
+              <select value={filterDep} onChange={(e) => setFilterDep(e.target.value)} className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm">
+                <option value="">Semua departemen</option>
+                {departemenList.map((d) => <option key={d} value={d}>{d}</option>)}
+              </select>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-medium text-muted-foreground">Status</label>
+              <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm">
+                <option value="">Semua status</option>
+                <option value="Pending">Pending</option>
+                <option value="Check-in">Check-in</option>
+                <option value="Selesai">Selesai</option>
+                <option value="Ditolak">Ditolak</option>
+              </select>
+            </div>
+            <button onClick={resetFilter} className="h-9 rounded-md border border-slate-200 px-3 text-xs font-medium text-slate-600 hover:bg-slate-50">Reset</button>
+          </div>
+
+          {perDepartemen.length > 0 && (
+            <div className="rounded-xl border bg-background shadow-sm p-4">
+              <p className="text-xs font-semibold text-slate-500 mb-2">Rekap per Departemen (hasil filter)</p>
+              <div className="flex flex-wrap gap-2">
+                {perDepartemen.map(([dep, n]) => (
+                  <span key={dep} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700">
+                    {dep}<span className="font-bold">{n}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="rounded-xl border bg-background shadow-sm overflow-hidden">
             <div className="flex flex-col sm:flex-row items-center justify-between border-b p-4 gap-4">
               <div>
-                <h2 className="font-semibold">Recent Activity</h2>
+                <h2 className="font-semibold">Monitoring Kunjungan</h2>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Pantau semua aktivitas tamu hari ini
+                  Pantau kunjungan lintas departemen sesuai filter
                 </p>
               </div>
               <div className="relative w-full sm:w-64">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Search..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
+                <Input placeholder="Cari nama / ID / instansi..." className="pl-9" value={search} onChange={(e) => setSearch(e.target.value)} />
               </div>
             </div>
 
@@ -468,24 +669,25 @@ export default function Page() {
                     <TableHead>Check-in</TableHead>
                     <TableHead>Check-out</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Aksi</TableHead>
                     <TableHead className="w-8" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {loading ? (
                     <TableRow>
-                      <TableCell colSpan={11} className="text-center py-10 text-muted-foreground animate-pulse">
+                      <TableCell colSpan={12} className="text-center py-10 text-muted-foreground animate-pulse">
                         Memuat data...
                       </TableCell>
                     </TableRow>
-                  ) : todayData.length > 0 ? (
-                    todayData.map((item, index) => (
-                      <OverviewRow key={item.id} item={item} index={index} />
+                  ) : dataTerfilter.length > 0 ? (
+                    dataTerfilter.map((item, index) => (
+                      <OverviewRow key={item.id} item={item} index={index} onAksi={handleAksi} busyId={busyId} />
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={11} className="text-center py-10 text-muted-foreground">
-                        {search ? "Pencarian tidak ditemukan." : "Tidak ada aktivitas kunjungan untuk hari ini."}
+                      <TableCell colSpan={12} className="text-center py-10 text-muted-foreground">
+                        Tidak ada kunjungan untuk filter ini.
                       </TableCell>
                     </TableRow>
                   )}
@@ -523,23 +725,24 @@ export default function Page() {
                     <TableHead>Tgl Kunjungan</TableHead>
                     <TableHead>Karyawan Dituju</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Aksi</TableHead>
                     <TableHead className="w-8" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {loading ? (
                     <TableRow>
-                      <TableCell colSpan={10} className="text-center py-10 text-muted-foreground animate-pulse">
+                      <TableCell colSpan={11} className="text-center py-10 text-muted-foreground animate-pulse">
                         Memuat data...
                       </TableCell>
                     </TableRow>
                   ) : upcomingData.length > 0 ? (
                     upcomingData.map((item, index) => (
-                      <UpcomingRow key={item.id} item={item} index={index} />
+                      <UpcomingRow key={item.id} item={item} index={index} onAksi={handleAksi} busyId={busyId} />
                     ))
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={10} className="text-center py-10 text-muted-foreground">
+                      <TableCell colSpan={11} className="text-center py-10 text-muted-foreground">
                         {search ? "Pencarian tidak ditemukan." : `Tidak ada jadwal kunjungan mendatang untuk tahun ${selectedYear}.`}
                       </TableCell>
                     </TableRow>

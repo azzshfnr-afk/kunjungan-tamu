@@ -2,6 +2,15 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
+import { resolveAdminDb } from "@/lib/pemetaan-admin";
+
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  try {
+    return JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf-8"));
+  } catch {
+    return null;
+  }
+}
 
 export default async function AdminLayout({
   children,
@@ -11,7 +20,20 @@ export default async function AdminLayout({
   const cookieStore = await cookies();
   const adminToken  = cookieStore.get("admin_token")?.value;
 
-  if (!adminToken) {
+  // Boleh masuk panel bila: punya admin_token (jalur admin SSO, seperti semula),
+  // ATAU super admin yang login via kanal karyawan (sso_token + role SUPER_ADMIN
+  // di AdminDepartemen) — sehingga tier super admin benar-benar bisa dipakai.
+  let boleh = Boolean(adminToken);
+  if (!boleh) {
+    const sso = cookieStore.get("sso_token")?.value;
+    if (sso) {
+      const payload = decodeJwtPayload(sso);
+      const user = (payload?.user ?? payload) as { username?: string } | null;
+      const r = await resolveAdminDb(user?.username ?? null);
+      if (r.roleDb === "SUPER_ADMIN") boleh = true;
+    }
+  }
+  if (!boleh) {
     redirect("/admin/login");
   }
 

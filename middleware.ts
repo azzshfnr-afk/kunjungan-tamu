@@ -17,9 +17,22 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(dashboardUrl);
   }
 
+  // Dashboard satpam: wajib cookie petugas_token.
+  const petugasToken = req.cookies.get("petugas_token")?.value;
+
+  if (pathname.startsWith("/satpam") && !pathname.startsWith("/satpam/login")) {
+    if (!petugasToken) {
+      return NextResponse.redirect(new URL("/satpam/login", req.url));
+    }
+  }
+
+  if (pathname.startsWith("/satpam/login") && petugasToken) {
+    return NextResponse.redirect(new URL("/satpam", req.url));
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/karyawan/:path*"],
+  matcher: ["/karyawan/:path*", "/satpam/:path*"],
 };

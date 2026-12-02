@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard, IdCard, FileText, X, LogOut, Shield,
+  LayoutDashboard, IdCard, FileText, X, LogOut, Shield, Settings, ScrollText,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarHeader, SidebarFooter,
@@ -63,6 +63,8 @@ export function AppSidebar() {
     { title: "Dashboard",    href: "/admin/dashboard",    icon: LayoutDashboard },
     { title: "Visitor Card", href: "/admin/visitor-card", icon: IdCard },
     { title: "Laporan",      href: "/admin/laporan",      icon: FileText },
+    { title: "Audit Log",    href: "/admin/audit",        icon: ScrollText },
+    { title: "Pengaturan",   href: "/admin/pengaturan",   icon: Settings },
   ];
 
   return (

@@ -1,0 +1,50 @@
+{
+  "modul": "F1 — DSS Reservasi Tamu (SAW vs TOPSIS)",
+  "metode_final": "SAW",
+  "alasan_kemenangan": "akurasi (selisih praktis)",
+  "berkas_model_final": "/content/drive/MyDrive/skripsi_ktp/model_final/model_saw.json",
+  "kendall_w_ahli": null,
+  "n_penilai_efektif": 1,
+  "istilah_acuan": "penilaian seorang ahli",
+  "ahp_CR": 0.0,
+  "bobot": {
+    "area": 0.25,
+    "kelengkapan": 0.25,
+    "rekam_jejak": 0.25,
+    "host": 0.25
+  },
+  "n_skenario": 20,
+  "uji_mcnemar": {
+    "hanya_saw_tepat": 7,
+    "hanya_topsis_tepat": 4,
+    "p_dua_sisi": 0.5488,
+    "bermakna": false,
+    "pasangan_diskordan": 11,
+    "p_minimum_mungkin": 0.001,
+    "uji_kurang_kuat": false
+  },
+  "margin_f1_praktis": 0.05,
+  "selisih_macro_f1": -0.0615,
+  "uji_wilcoxon": {
+    "p_dua_sisi": 0.6648,
+    "bermakna": false
+  },
+  "metrik_saw": {
+    "akurasi_%": 75.0,
+    "macro_f1": 0.7498,
+    "kappa": 0.5595,
+    "salah_luluskan_%": 0.0,
+    "spearman_rho": 0.7098,
+    "gerbang_lolos": false
+  },
+  "metrik_topsis": {
+    "akurasi_%": 60.0,
+    "macro_f1": 0.6883,
+    "kappa": 0.3798,
+    "salah_luluskan_%": 0.0,
+    "spearman_rho": 0.6681,
+    "gerbang_lolos": false
+  },
+  "MODE_SIMULASI": false,
+  "catatan": "Keputusan akhir atas tiket TETAP pada admin berwenang. DSS hanya menghasilkan rekomendasi hijau/kuning/merah beserta keterangan faktor penahan dan pendukung."
+}

@@ -1,0 +1,28 @@
+{
+  "model": "YOLOv10n",
+  "checkpoint": "best.pt (epoch 104)",
+  "data": "KTP_DETECTION_CLEAN_V6 (967 train incl 52 negatif, 54 val, 61 test)",
+  "tanggal": "2026-10-18 02:41",
+  "ultralytics": "8.4.173",
+  "test_internal_61": {
+    "P": 0.9992,
+    "R": 1.0,
+    "mAP50": 0.995,
+    "mAP50_95": 0.965
+  },
+  "test_internal_61_evaluator": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "recall_top1": 1.0,
+    "iou_rata2_top1": 0.9566,
+    "map50": 0.995,
+    "map50_95": 0.9595,
+    "ms_median": 11.2
+  },
+  "gate2_eksternal": {
+    "n_negatif": 24,
+    "catatan": "N_024 dibuang (duplikat TRAINNEG_044 di train)",
+    "fp_conf_0.8": "2/24"
+  },
+  "status": "FINAL — test set & eksternal sudah dibuka"
+}

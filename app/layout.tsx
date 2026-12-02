@@ -4,8 +4,8 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Sistem Manajemen Pengunjung",
-  description: "Aplikasi Manajemen Tamu PT Pupuk Kujang",
+  title: "SMARTVIS — Sistem Manajemen Pengunjung",
+  description: "SMARTVIS — Aplikasi Manajemen Tamu PT Pupuk Kujang",
 };
 
 export default function RootLayout({

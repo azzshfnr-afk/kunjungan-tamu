@@ -1,0 +1,21 @@
+=== STATUS SERVICE ===
+  deteksi_ktp : yolov10n-ktp-v6
+  ocr         : EasyOCR-id-en
+  wajah       : buffalo_l
+  dss         : TOPSIS (ahp-eigenvector-v1)
+  rag         : 123 chunk
+  llm         : qwen2.5:3b
+  ambang: {'yolo_conf': 0.8, 'ocr_conf_min': 0.8, 'wajah_1to1': 0.42, 'wajah_1ton': 0.52, 'wajah_margin_min': 0.05}
+
+=== MODUL WAJAH (verifikasi 1:1) ===
+  pasangan diuji        : 6 (2 sama orang, 4 beda orang)
+  akurasi               : 6/6 = 100.00%
+  FAR (salah terima)    : 0/4 = 0.00%
+  FRR (salah tolak)     : 0/2 = 0.00%
+  latensi p50 / p95     : 237 ms / 253 ms
+  foto gagal diproses   : 1
+    - orang04_a.jpg: Foto terlalu buram. Mohon tahan kamera lebih stabil dan ambil ulang.
+
+Bandingkan angka di atas dengan hasil pengujian model di notebook Anda.
+Selisih yang berarti menandakan masalah preprocessing, bukan model —
+periksa urutan kanal BGR/RGB, resize di sisi klien, dan rotasi EXIF.

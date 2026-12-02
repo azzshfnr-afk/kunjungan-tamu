@@ -1,5 +1,4 @@
 "use client";
-
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -18,7 +17,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import {
-    SearchIcon, ScanLine, QrCode, LogIn, LogOut, Eye, Star, CreditCard
+    SearchIcon, ScanLine, QrCode, LogIn, LogOut, Eye, Star, CreditCard,
+    Camera, ShieldCheck, ShieldX, Wifi, MonitorPlay, IdCard, Scan
 } from "lucide-react";
 import { FaCrown, } from "react-icons/fa";
 import { Check, ChevronsUpDown } from "lucide-react";
@@ -36,7 +36,12 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from "@/components/ui/popover";
-import { UsersRound, ChevronDown, ChevronRight } from "lucide-react";
+import { UsersRound, ChevronDown, ChevronRight, FileText } from "lucide-react";
+import VerifikasiGate, { type GateLokasi, LABEL_GATE } from "./VerifikasiGate";
+import ScanTamuDialog from "./ScanTamuDialog";
+import { labelStatusTamu } from "@/lib/label-status";
+import type { ModeGate } from "@/lib/gate-transisi";
+import { normalkanStatus, type StatusMentah } from "@/lib/gate-transisi";
 
 const DAFTAR_GEDUNG: string[] = [
     "Gedung Pusat Administrasi (GPA)",
@@ -76,6 +81,207 @@ const SEMUA_KARYAWAN: Karyawan[] = Object.entries(DATA_KARYAWAN).flatMap(([gedun
         gedung 
     }))
 );
+
+const DUMMY_TAMU: any[] = [
+    {
+        id: 1,
+        namaTamu: "Ahmad Fauzan",
+        asalInstansi: "PT PLN Persero",
+        email: "ahmad.fauzan@pln.co.id",
+        noTelp: "081234567890",
+        nik: "3215012305900001",
+        ktpUrl: "https://placehold.co/400x250/e2e8f0/475569?text=KTP+Ahmad+Fauzan",
+        selfieUrl: "https://placehold.co/200x200/dbeafe/1e40af?text=Selfie+AF",
+        karyawanDituju: "Riza Ilhamsyah",
+        departemen: "Departemen IT",
+        gedungTujuan: "Gedung Pusat Administrasi (GPA)",
+        tujuanKunjungan: "Rapat koordinasi proyek digitalisasi sistem keamanan pabrik",
+        waktuCheckIn: new Date(Date.now() + 1 * 3600000).toISOString(),
+        waktuCheckOut: new Date(Date.now() + 5 * 3600000).toISOString(),
+        statusKunjungan: "Menunggu",
+        aksesAktif: "",
+        nfcId: "",
+        anggotaRombongan: [],
+        riwayatTap: [],
+    },
+    {
+        id: 2,
+        namaTamu: "Siti Nurhaliza",
+        asalInstansi: "Kementerian Perindustrian",
+        email: "siti.nurhaliza@kemenperin.go.id",
+        noTelp: "085612345678",
+        nik: "3175024407880002",
+        ktpUrl: "https://placehold.co/400x250/e2e8f0/475569?text=KTP+Siti+Nurhaliza",
+        selfieUrl: "https://placehold.co/200x200/fce7f3/9d174d?text=Selfie+SN",
+        karyawanDituju: "Susi",
+        departemen: "Departemen Keuangan",
+        gedungTujuan: "Gedung Pusat Administrasi (GPA)",
+        tujuanKunjungan: "Audit keuangan tahunan",
+        waktuCheckIn: new Date(Date.now() - 2 * 3600000).toISOString(),
+        waktuCheckOut: new Date(Date.now() + 4 * 3600000).toISOString(),
+        statusKunjungan: "Check-in",
+        aksesAktif: "Gate Utama, Parkir Gedung Pusat Administrasi (GPA)",
+        nfcId: "NFC-A2B3C4",
+        anggotaRombongan: [
+            {
+                nama: "Bambang Sutrisno",
+                email: "bambang.s@kemenperin.go.id",
+                noTelp: "081298765432",
+                nik: "3215013101850003",
+            },
+            {
+                nama: "Dewi Anggraeni",
+                email: "dewi.anggraeni@kemenperin.go.id",
+                noTelp: "087812345678",
+                nik: "3275015506920004",
+            },
+        ],
+        riwayatTap: [
+            { lokasiGate: "Gate Utama (Masuk)", waktuTap: new Date(Date.now() - 2 * 3600000).toISOString(), jenisTap: "IN" },
+        ],
+    },
+    {
+        id: 3,
+        namaTamu: "Rizky Pratama",
+        asalInstansi: "PT Pertamina (Persero)",
+        email: "rizky.pratama@pertamina.com",
+        noTelp: "082145678901",
+        nik: "3201011204950005",
+        ktpUrl: "https://placehold.co/400x250/e2e8f0/475569?text=KTP+Rizky+Pratama",
+        selfieUrl: "https://placehold.co/200x200/dcfce7/166534?text=Selfie+RP",
+        karyawanDituju: "Junaedi",
+        departemen: "Departemen Produksi",
+        gedungTujuan: "Pabrik 1A",
+        tujuanKunjungan: "Inspeksi bersama terkait pengiriman bahan baku pupuk",
+        waktuCheckIn: new Date(Date.now() - 3 * 3600000).toISOString(),
+        waktuCheckOut: new Date(Date.now() + 2 * 3600000).toISOString(),
+        statusKunjungan: "Check-in Area",
+        aksesAktif: "Gate Utama, Parkir Pabrik 1A, Lobby Pabrik 1A",
+        nfcId: "NFC-D5E6F7",
+        anggotaRombongan: [],
+        riwayatTap: [
+            { lokasiGate: "Gate Utama (Masuk)", waktuTap: new Date(Date.now() - 3 * 3600000).toISOString(), jenisTap: "IN" },
+            { lokasiGate: "Lobby Pabrik 1A (Masuk)", waktuTap: new Date(Date.now() - 2.5 * 3600000).toISOString(), jenisTap: "IN" },
+        ],
+    },
+    {
+        id: 4,
+        namaTamu: "Diana Kusuma",
+        asalInstansi: "Universitas Padjadjaran",
+        email: "diana.kusuma@unpad.ac.id",
+        noTelp: "089912345678",
+        nik: "3204016708970006",
+        ktpUrl: "https://placehold.co/400x250/e2e8f0/475569?text=KTP+Diana+Kusuma",
+        selfieUrl: "https://placehold.co/200x200/fef3c7/92400e?text=Selfie+DK",
+        karyawanDituju: "Yoyo",
+        departemen: "Departemen Riset & Pengembangan",
+        gedungTujuan: "Gedung Diklat",
+        tujuanKunjungan: "Penelitian kolaboratif teknologi pupuk organik",
+        waktuCheckIn: new Date(Date.now() - 1 * 3600000).toISOString(),
+        waktuCheckOut: new Date(Date.now() + 3 * 3600000).toISOString(),
+        statusKunjungan: "Check-in",
+        aksesAktif: "Gate Utama, Parkir Gedung Diklat",
+        nfcId: "NFC-G8H9I0",
+        anggotaRombongan: [
+            {
+                nama: "Fajar Hidayat",
+                email: "fajar.h@unpad.ac.id",
+                noTelp: "081356789012",
+                nik: "3204011501000007",
+            },
+            {
+                nama: "Lestari Wulandari",
+                email: "lestari.w@unpad.ac.id",
+                noTelp: "085678901234",
+                nik: "3204014203990008",
+            },
+            {
+                nama: "Andi Saputra",
+                email: "andi.saputra@unpad.ac.id",
+                noTelp: "087890123456",
+                nik: "3204010907980009",
+            },
+        ],
+        riwayatTap: [
+            { lokasiGate: "Gate Utama (Masuk)", waktuTap: new Date(Date.now() - 1 * 3600000).toISOString(), jenisTap: "IN" },
+        ],
+    },
+    {
+        id: 5,
+        namaTamu: "Hendra Wijaya",
+        asalInstansi: "PT Semen Indonesia",
+        email: "hendra.wijaya@semenindonesia.com",
+        noTelp: "081567890123",
+        nik: "3578012506880010",
+        ktpUrl: "https://placehold.co/400x250/e2e8f0/475569?text=KTP+Hendra+Wijaya",
+        selfieUrl: "https://placehold.co/200x200/ede9fe/5b21b6?text=Selfie+HW",
+        karyawanDituju: "Mumun",
+        departemen: "Departemen Logistik",
+        gedungTujuan: "Gedung Diklat",
+        tujuanKunjungan: "Negosiasi kontrak pengiriman bahan baku",
+        waktuCheckIn: new Date(Date.now() - 6 * 3600000).toISOString(),
+        waktuCheckOut: new Date(Date.now() - 1 * 3600000).toISOString(),
+        statusKunjungan: "Check-out",
+        aksesAktif: "Gate Utama, Parkir Gedung Diklat",
+        nfcId: "NFC-J1K2L3",
+        aktualCheckOut: new Date(Date.now() - 0.5 * 3600000).toISOString(),
+        anggotaRombongan: [],
+        riwayatTap: [
+            { lokasiGate: "Gate Utama (Masuk)", waktuTap: new Date(Date.now() - 6 * 3600000).toISOString(), jenisTap: "IN" },
+            { lokasiGate: "Lobby Gedung Diklat (Masuk)", waktuTap: new Date(Date.now() - 5.5 * 3600000).toISOString(), jenisTap: "IN" },
+            { lokasiGate: "Lobby Gedung Diklat (Keluar)", waktuTap: new Date(Date.now() - 1 * 3600000).toISOString(), jenisTap: "OUT" },
+            { lokasiGate: "Gate Utama (Keluar)", waktuTap: new Date(Date.now() - 0.5 * 3600000).toISOString(), jenisTap: "OUT" },
+        ],
+    },
+    {
+        id: 6,
+        isVip: true,
+        tipeTamu: "vip",
+        namaTamu: "Dr. Ir. Surya Atmaja",
+        asalInstansi: "Kementerian BUMN",
+        email: "",
+        noTelp: "081200001111",
+        gedungTujuan: "VIP",
+        tujuanKunjungan: "Kunjungan kerja evaluasi kinerja BUMN sektor pupuk",
+        statusKunjungan: "Check-in Area",
+        aksesAktif: "Gate Utama, Gate Parkir, GPA, Gedung Diklat, Pabrik 1A",
+        nfcId: "NFC-VIP-001",
+        jumlahAnggota: 3,
+        anggotaRombongan: [],
+        riwayatTap: [
+            { lokasiGate: "Gate Utama (Masuk)", waktuTap: new Date(Date.now() - 2 * 3600000).toISOString(), jenisTap: "IN" },
+            { lokasiGate: "Lobby GPA (Masuk)", waktuTap: new Date(Date.now() - 1.5 * 3600000).toISOString(), jenisTap: "IN" },
+        ],
+    },
+    {
+        id: 7,
+        namaTamu: "Mega Putri Lestari",
+        asalInstansi: "PT Telkom Indonesia",
+        email: "mega.putri@telkom.co.id",
+        noTelp: "082298765432",
+        nik: "3273015502960011",
+        ktpUrl: "https://placehold.co/400x250/e2e8f0/475569?text=KTP+Mega+Putri",
+        selfieUrl: "https://placehold.co/200x200/fce7f3/9d174d?text=Selfie+MP",
+        karyawanDituju: "Riza Ilhamsyah",
+        departemen: "Departemen IT",
+        gedungTujuan: "Gedung Pusat Administrasi (GPA)",
+        tujuanKunjungan: "Instalasi dan konfigurasi jaringan fiber optic baru",
+        waktuCheckIn: new Date(Date.now() + 2 * 3600000).toISOString(),
+        waktuCheckOut: new Date(Date.now() + 8 * 3600000).toISOString(),
+        statusKunjungan: "Menunggu",
+        aksesAktif: "",
+        nfcId: "",
+        anggotaRombongan: [
+            {
+                nama: "Rudi Hartono",
+                email: "rudi.h@telkom.co.id",
+                noTelp: "081345678901",
+                nik: "3273010804910012",
+            },
+        ],
+        riwayatTap: [],
+    },
+];
 
 const Scanner = dynamic(
     () => import("@yudiel/react-qr-scanner").then((mod) => mod.Scanner),
@@ -118,15 +324,53 @@ function fmtDt(val?: string) {
     if (!val) return "-";
     const d = new Date(val);
     if (isNaN(d.getTime())) return val;
+    // timeZone Asia/Jakarta eksplisit agar hasil format di Node (server) dan
+    // di browser (client) identik — jangan mengandalkan locale default Node.
     return d.toLocaleString("id-ID", {
         day: "2-digit", month: "short", year: "numeric",
         hour: "2-digit", minute: "2-digit",
+        timeZone: "Asia/Jakarta",
     });
 }
 
+function hitungKeterlambatan(waktuCheckOut?: string): string | null {
+    if (!waktuCheckOut) return null;
+    const rencana = new Date(waktuCheckOut);
+    const sekarang = new Date();
+    if (sekarang <= rencana) return null; // belum terlambat
+
+    const selisihMs = sekarang.getTime() - rencana.getTime();
+    const totalMenit = Math.floor(selisihMs / (1000 * 60));
+    const totalJam   = Math.floor(totalMenit / 60);
+    const totalHari  = Math.floor(totalJam / 24);
+
+    if (totalHari >= 1) {
+        const sisaJam = totalJam % 24;
+        return sisaJam > 0
+            ? `Terlambat ${totalHari} hari ${sisaJam} jam`
+            : `Terlambat ${totalHari} hari`;
+    }
+    if (totalJam >= 1) {
+        const sisaMenit = totalMenit % 60;
+        return sisaMenit > 0
+            ? `Terlambat ${totalJam} jam ${sisaMenit} menit`
+            : `Terlambat ${totalJam} jam`;
+    }
+    return `Terlambat ${totalMenit} menit`;
+}
+
 export default function SatpamDashboard() {
-    const [roleSatpam, setRoleSatpam] = useState<"gateUtama" | "area">("gateUtama");
-    const [lokasiArea, setLokasiArea]   = useState("Gedung Diklat");
+    // Alur gate terpadu (Fase 3): satu endpoint /api/gate/scan menangani semua
+    // mode, dipilih di dropdown di header. Lokasi gedung hanya relevan untuk
+    // AREA/LOBBY; dibiarkan null saat UTAMA.
+    const [modeGate, setModeGate] = useState<ModeGate>("UTAMA");
+    const [gedungGate, setGedungGate] = useState<string>("");
+    const [daftarGedung, setDaftarGedung] = useState<string[]>([]);
+    const [scanDialogOpen, setScanDialogOpen] = useState(false);
+    const [aksiScanDipilih, setAksiScanDipilih] = useState<"CHECKIN" | "CHECKOUT">("CHECKIN");
+    // Kompat kolom filter lama: dashboard tabel memfilter berdasarkan mode AREA/LOBBY.
+    const roleSatpam = modeGate === "UTAMA" ? "gateUtama" : "area";
+    const lokasiArea = gedungGate;
     const [searchQuery, setSearchQuery] = useState("");
     const [stepScan, setStepScan]       = useState(1);
     const [modalAction, setModalAction] = useState<"checkin" | "checkout" | "detail" | "scan_checkout" | "checkout_confirm" | null>(null);
@@ -135,14 +379,22 @@ export default function SatpamDashboard() {
     const [aksesTambahan, setAksesTambahan] = useState<string[]>([]);
     const [selectedKaryawan, setSelectedKaryawan] = useState("");
     const [uidNfc, setUidNfc] = useState("");
+    const [tiketTokenScan, setTiketTokenScan] = useState<string | null>(null);
+    const [faceVerifStatus, setFaceVerifStatus] = useState<"waiting" | "scanning" | "matched" | "not_matched">("waiting");
     const [aksesLepas, setAksesLepas] = useState({ gateUtama: true, gateParkir: true, gateLobby: true });
+    // Initial state WAJIB sama persis di server & client agar tidak ada
+    // hydration mismatch. DUMMY_TAMU dulu memakai Date.now() di level modul,
+    // sehingga waktu antara eksekusi server dan client bergeser beberapa detik
+    // dan membuat kolom waktu di tabel OverviewRow mismatch lalu tabel kosong.
     const [dataTamu, setDataTamu]     = useState<any[]>([]);
-    const [isLoading, setIsLoading]   = useState(true);
+    const [isLoading, setIsLoading]   = useState(false);
     const [stepVip, setStepVip] = useState(1);
-    const [namaVip, setNamaVip] = useState("");
     const [instansiVip, setInstansiVip] = useState("");
     const [tujuanVip, setTujuanVip] = useState("");
     const [noTelpVip, setNoTelpVip] = useState("");
+    const [departemenVip, setDepartemenVip] = useState("");
+    const [waktuKunjunganVip, setWaktuKunjunganVip] = useState("");
+    const [daftarDepartemenVip, setDaftarDepartemenVip] = useState<{ nama: string; gedung: string }[]>([]);
     const [jumlahAnggotaVip, setJumlahAnggotaVip] = useState<number>(0);
     const [isModalVipOpen, setIsModalVipOpen] = useState(false);
     const [isLoadingVip, setIsLoadingVip]     = useState(false);
@@ -174,19 +426,48 @@ export default function SatpamDashboard() {
         }).replace(/\./g, ':'); 
     };
 
+    // Ambil daftar gedung dari master departemen (nilai unik Departemen.gedung)
+    // sehingga sinkron dengan Tamu.gedungTujuan yang disetel saat registrasi.
+    useEffect(() => {
+        let batal = false;
+        fetch("/api/departemen")
+            .then((r) => r.json())
+            .then((d) => {
+                if (batal || !d?.ok || !Array.isArray(d.data)) return;
+                const unik = Array.from(
+                    new Set(d.data.map((x: { gedung?: string }) => (x?.gedung ?? "").trim()).filter(Boolean))
+                ) as string[];
+                setDaftarGedung(unik);
+            })
+            .catch(() => {});
+        return () => { batal = true; };
+    }, []);
+
     const fetchTamu = async () => {
         try {
             const res = await fetch("/api/satpam/tamu");
             const json = await res.json();
-            if (json.data) setDataTamu(json.data);
+            if (json.data && json.data.length > 0) {
+                setDataTamu(json.data);
+            } else {
+                setDataTamu(DUMMY_TAMU);
+            }
         } catch (e) {
-            console.error("Error fetching tamu:", e);
+            console.error("Error fetching tamu, menggunakan data dummy:", e);
+            setDataTamu(DUMMY_TAMU);
         } finally {
             setIsLoading(false);
         }
     };
 
     useEffect(() => { fetchTamu(); }, []);
+
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setDataTamu((prev) => [...prev]);
+        }, 60_000);
+        return () => clearInterval(interval);
+    }, []);
     
     const updateStatusTamu = async (
         id: any, 
@@ -231,8 +512,10 @@ export default function SatpamDashboard() {
         setSelectedGedung("");
         setSelectedKaryawan("");
         setUidNfc("");
+        setTiketTokenScan(null);
         setAksesBeri({ gateUtama: true, gateParkir: true, gpa: false, diklat: false, pabrik1a: false, pabrik1b: false, mo: false, lc: false });
         setAksesLepas({ gateUtama: true, gateParkir: true, gateLobby: true });
+        setFaceVerifStatus("waiting");
     };
 
     const formatIdTamu = (id: any, isVip?: boolean) => {
@@ -258,29 +541,29 @@ export default function SatpamDashboard() {
             if (aksesBeri.mo) aksesArr.push("Gedung MO");
             if (aksesBeri.lc) aksesArr.push("Gedung LC");
             const finalAkses = aksesArr.join(", ") || "Gate Utama";
+
             const res = await fetch("/api/satpam/tamu-vip", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    namaTamu: namaVip,
                     asalInstansi: instansiVip,
-                    tujuanKunjungan: tujuanVip, 
-                    noTelp: noTelpVip,          
-                    gedungTujuan: "VIP",
-                    statusKunjungan: "Check-in Area",
-                    aksesAktif: finalAkses, 
-                    nfcId: uidNfc,     
-                    jumlahAnggota: jumlahAnggotaVip     
+                    tujuanKunjungan: tujuanVip,
+                    noTelp: noTelpVip,
+                    departemen: departemenVip,
+                    waktuKunjungan: waktuKunjunganVip || null,
+                    aksesAktif: finalAkses,
+                    nfcId: uidNfc,
+                    jumlahTamu: jumlahAnggotaVip
                 }),
             });
-
             const dataRes = await res.json();
             if (res.ok && dataRes.data) {
                 setIsModalVipOpen(false);
-                setNamaVip("");
                 setInstansiVip("");
                 setTujuanVip("");
-                setNoTelpVip(""); 
+                setNoTelpVip("");
+                setDepartemenVip("");
+                setWaktuKunjunganVip("");
                 setUidNfc("");
                 setStepVip(1);
                 setJumlahAnggotaVip(0);
@@ -305,25 +588,36 @@ export default function SatpamDashboard() {
         if (!tamu) return false;
         const matchesSearch = tamu.namaTamu?.toLowerCase().includes(searchQuery.toLowerCase()) ?? true;
         const st = tamu.statusKunjungan || "";
-        
+
+        // Kanonik status: handle enum baru DI_KAWASAN/DI_AREA_TUJUAN/
+        // MENUNGGU_CHECKIN/MENUNGGU_CHECKOUT_UTAMA + enum lama (via normalkanStatus).
+        const { status: stKanonik } = normalkanStatus(
+            (tamu.statusAkses ?? "MENUNGGU_PERSETUJUAN") as StatusMentah,
+            null
+        );
+        const selesai = stKanonik === "SELESAI" || st === "Check-out" || st === "Selesai";
+        const dibatal = stKanonik === "DITOLAK" || stKanonik === "DIBATALKAN";
+
         let isCheckOutHariIni = false;
         const checkOutTime = tamu.aktualCheckOut || tamu.waktuCheckOut;
-        if ((st === "Check-out" || st === "Selesai") && checkOutTime) {
+        if (selesai && checkOutTime) {
             const tglCheckOut = new Date(checkOutTime).toDateString();
             const tglHariIni = new Date().toDateString();
             isCheckOutHariIni = tglCheckOut === tglHariIni;
         }
-        
-        const matchesStatus = [
-            "Menunggu", 
-            "Check-in", 
-            "Check-in Area", 
-            "Masuk Area", 
-            "Check-out",
-            "Selesai" 
-        ].includes(st);
-        
-        if ((st === "Check-out" || st === "Selesai") && !isCheckOutHariIni) {
+
+        // Semua status "aktif" ditampilkan; SELESAI/Check-out hanya tampil
+        // bila check-out-nya hari ini (filter retensi satpam).
+        const aktif =
+            stKanonik === "MENUNGGU_PERSETUJUAN" ||
+            stKanonik === "MENUNGGU_CHECKIN" ||
+            stKanonik === "DI_KAWASAN" ||
+            stKanonik === "DI_AREA_TUJUAN" ||
+            stKanonik === "MENUNGGU_CHECKOUT_UTAMA";
+        const matchesStatus = aktif || (selesai && isCheckOutHariIni);
+
+        if (dibatal) return false;
+        if (selesai && !isCheckOutHariIni) {
             return false;
         }
         
@@ -351,23 +645,40 @@ export default function SatpamDashboard() {
                 <div className="border-b border-slate-200 bg-slate-50 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h1 className="text-xl font-bold text-slate-900">
-                            {roleSatpam === "gateUtama"
-                                ? "Dashboard Security — Gate Utama"
-                                : `Dashboard Security — Area (${lokasiArea})`}
+                            Dashboard Security
                         </h1>
-                        <p className="text-sm text-slate-500 mt-0.5">Sistem Manajemen Pengunjung · PT Pupuk Kujang</p>
+                        <p className="text-sm text-slate-500 mt-0.5">
+                            Mode: <span className="font-semibold text-slate-700">
+                                {modeGate === "UTAMA"
+                                    ? "Gate Utama"
+                                    : `${modeGate === "AREA" ? "Area" : "Lobby"} ${gedungGate || "— pilih gedung —"}`}
+                            </span>
+                        </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2 shadow-sm">
-                        <span className="text-xs text-slate-500 font-medium">Satpam:</span>
-                        <Button size="sm" className="h-7 text-xs" variant={roleSatpam === "gateUtama" ? "default" : "outline"} onClick={() => setRoleSatpam("gateUtama")}> Gate Utama </Button>
-                        <Button size="sm" className="h-7 text-xs" variant={roleSatpam === "area" ? "default" : "outline"} onClick={() => setRoleSatpam("area")}> Area / Gedung </Button>
-                        {roleSatpam === "area" && (
-                            <select className="h-7 text-xs rounded-md border border-slate-300 bg-white px-2 focus:outline-none focus:ring-2 focus:ring-blue-500" value={lokasiArea} onChange={(e) => setLokasiArea(e.target.value)} > 
-                                {DAFTAR_GEDUNG.map((g) => <option key={g}>{g}</option>)} 
+                        <span className="text-xs text-slate-500 font-medium">Mode Gate:</span>
+                        <select
+                            className="h-7 text-xs rounded-md border border-slate-300 bg-white px-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            value={modeGate}
+                            onChange={(e) => setModeGate(e.target.value as ModeGate)}
+                        >
+                            <option value="UTAMA">Gate Utama</option>
+                            <option value="AREA">Area Gedung</option>
+                            <option value="LOBBY">Lobby Gedung</option>
+                        </select>
+                        {(modeGate === "AREA" || modeGate === "LOBBY") && (
+                            <select
+                                className="h-7 text-xs rounded-md border border-slate-300 bg-white px-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                value={gedungGate}
+                                onChange={(e) => setGedungGate(e.target.value)}
+                            >
+                                <option value="">— Pilih gedung —</option>
+                                {daftarGedung.map((g) => <option key={g} value={g}>{g}</option>)}
                             </select>
                         )}
                     </div>
                 </div>
+
                 <div className="px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100">
                     <div className="relative w-full sm:w-72">
                         <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -378,11 +689,14 @@ export default function SatpamDashboard() {
                             <Button 
                                 className="h-9 bg-amber-500 hover:bg-amber-600 text-white text-sm" 
                                 onClick={() => {
-                                    setNamaVip("");
                                     setInstansiVip("");
                                     setTujuanVip("");
+                                    setNoTelpVip("");
+                                    setDepartemenVip("");
+                                    setWaktuKunjunganVip("");
+                                    setJumlahAnggotaVip(0);
                                     setUidNfc("");
-                                    setAksesBeri({ 
+                                    setAksesBeri({
                                         gateUtama: false,
                                         gateParkir: false, 
                                         gpa: false, 
@@ -393,20 +707,33 @@ export default function SatpamDashboard() {
                                         lc: false 
                                     });
                                     setStepVip(1);
-                                    setIsModalVipOpen(true); 
+                                    setIsModalVipOpen(true);
+                                    fetch("/api/departemen")
+                                        .then((r) => r.json())
+                                        .then((d) => { if (d?.ok && Array.isArray(d.data)) setDaftarDepartemenVip(d.data); })
+                                        .catch(() => {});
                                 }}
                             >
                                 <FaCrown className="mr-2 h-4 w-4" /> Registrasi VIP 
                             </Button>
                         )}
-                        <Button className="h-9 bg-blue-600 hover:bg-blue-700 text-white text-sm" onClick={() => { setStepScan(1); setModalAction("checkin"); }}>
-                            <ScanLine className="mr-2 h-4 w-4" /> Scan Check-in 
+                        <Button
+                            className="h-9 bg-blue-600 hover:bg-blue-700 text-white text-sm disabled:opacity-60"
+                            disabled={(modeGate === "AREA" || modeGate === "LOBBY") && !gedungGate}
+                            onClick={() => { setAksiScanDipilih("CHECKIN"); setScanDialogOpen(true); }}
+                        >
+                            <ScanLine className="mr-2 h-4 w-4" /> Scan Check-in
                         </Button>
-                        <Button variant="destructive" className="h-9 text-sm" onClick={() => { setStepScan(1); setModalAction("scan_checkout"); }}>
-                            <QrCode className="mr-2 h-4 w-4" /> Scan Check-out 
+                        <Button
+                            className="h-9 bg-orange-500 hover:bg-orange-600 text-white text-sm disabled:opacity-60"
+                            disabled={(modeGate === "AREA" || modeGate === "LOBBY") && !gedungGate}
+                            onClick={() => { setAksiScanDipilih("CHECKOUT"); setScanDialogOpen(true); }}
+                        >
+                            <ScanLine className="mr-2 h-4 w-4" /> Scan Check-out
                         </Button>
                     </div>
                 </div>
+
                 <div className="overflow-x-auto">
                     <Table>
                         <TableHeader>
@@ -444,12 +771,12 @@ export default function SatpamDashboard() {
                 <DialogContent className="sm:max-w-md p-0 overflow-hidden flex flex-col max-h-[90vh]">
                     <div className="bg-slate-50 px-6 py-4 border-b shrink-0">
                         <DialogTitle className="text-lg font-semibold">
-                            {roleSatpam === "gateUtama" ? "Check-in Gate Utama" : `Check-in Area (${lokasiArea})`}
+                            {roleSatpam === "gateUtama" ? "Check-in Petugas Keamanan" : `Check-in Area (${lokasiArea})`}
                         </DialogTitle>
                         <p className="text-xs text-slate-500 mt-0.5">
                             {stepScan === 1 ? "Step 1 — Scan QR Tamu"
                                 : stepScan === 2 ? "Step 2 — Konfirmasi Data"
-                                : "Step 3 — Tap Kartu NFC & Beri Akses"}
+                                : "Step 3 — Verifikasi Wajah & Beri Akses"}
                         </p>
                     </div>
                     <div className="p-6 overflow-y-auto flex-1 custom-scrollbar">
@@ -474,7 +801,6 @@ export default function SatpamDashboard() {
                                             .replace("VIP-", "")
                                             .replace(/^0+/, "")
                                             .trim();
-
                                         try {
                                             const res = await fetch("/api/satpam/tamu");
                                             const json = await res.json();
@@ -484,44 +810,56 @@ export default function SatpamDashboard() {
                                                 if (!t) return false;
                                                 const dbIdMurni = String(t.id || "").trim().replace(/^0+/, "");
                                                 const dbNfcId = String(t.nfcId || "").trim();
-                                                return dbIdMurni === scanMurni || String(t.id) === rawQr || dbNfcId === rawQr;
+                                                const dbToken = String(t.tiketToken || "").trim();
+                                                return (dbToken && dbToken === rawQr) || dbIdMurni === scanMurni || String(t.id) === rawQr || dbNfcId === rawQr;
                                             });
                                             if (found) {
                                                 setTamuTerpilih(found);
+                                                // QR tiket berisi tiketToken; itulah yang dikirim ke /api/gate/verify.
+                                                setTiketTokenScan(found.tiketToken || rawQr);
                                                 setSelectedGedung(found.gedungTujuan || "");
                                                 setTimeout(() => {
                                                     setSelectedKaryawan(found.karyawanDituju || "");
                                                 }, 100);
                                                 setStepScan(2);
                                             } else {
-                                                alert(`Data tidak ditemukan! ${rawQr} (Parsed: ${scanMurni})`);
+                                                // Tiket mungkin milik tamu yang tak ada di daftar hari ini —
+                                                // server tetap bisa memverifikasi via tiketToken.
+                                                setTiketTokenScan(rawQr);
+                                                setTamuTerpilih(null);
+                                                setStepScan(2);
                                             }
                                         } catch (err) {
                                             console.error("Gagal auto-refresh data tamu:", err);
                                             const found = dataTamu.find((t: any) => {
                                                 if (!t) return false;
                                                 const dbIdMurni = String(t.id || "").trim().replace(/^0+/, "");
-                                                return dbIdMurni === scanMurni || String(t.id) === rawQr;
+                                                const dbToken = String(t.tiketToken || "").trim();
+                                                return (dbToken && dbToken === rawQr) || dbIdMurni === scanMurni || String(t.id) === rawQr;
                                             });
                                             if (found) {
                                                 setTamuTerpilih(found);
+                                                setTiketTokenScan(found.tiketToken || rawQr);
                                                 setSelectedGedung(found.gedungTujuan || "");
                                                 setTimeout(() => {
                                                     setSelectedKaryawan(found.karyawanDituju || "");
                                                 }, 100);
                                                 setStepScan(2);
                                             } else {
-                                                alert(`Data tidak ditemukan! ${rawQr} (Parsed: ${scanMurni})`);
+                                                setTiketTokenScan(rawQr);
+                                                setTamuTerpilih(null);
+                                                setStepScan(2);
                                             }
                                         }
                                     }} />
                                 </div>
                                 <Button variant="outline" size="sm" className="text-[10px]"
-                                    onClick={() => { if (dataTamu.length) setTamuTerpilih(dataTamu[0]); setStepScan(2); }}>
+                                    onClick={() => { if (dataTamu.length) { setTamuTerpilih(dataTamu[0]); setTiketTokenScan(dataTamu[0].tiketToken || null); } setStepScan(2); }}>
                                     (Dev) Lewati Scan
                                 </Button>
                             </div>
                         )}
+
                         {stepScan === 2 && roleSatpam === "gateUtama" && (
                             <div className="space-y-5 pb-6">
                                 <div className="bg-blue-50 p-4 rounded-xl border border-blue-100 space-y-1">
@@ -535,11 +873,42 @@ export default function SatpamDashboard() {
                                     <InfoRow label="Karyawan Dituju" nilai={tamuTerpilih?.karyawanDituju || "-"} />
                                     <InfoRow label="Dept. Tujuan" nilai={tamuTerpilih?.departemen || "-"} />
                                     <div className="border-t border-blue-200 my-2 pt-2"></div>
-                                    <InfoRow 
-                                        label="Waktu Kunjungan" 
-                                        nilai={`${formatTanggalJam(tamuTerpilih?.waktuCheckIn)} s/d ${formatTanggalJam(tamuTerpilih?.waktuCheckOut)}`} 
+                                    <InfoRow
+                                        label="Waktu Kunjungan"
+                                        nilai={`${formatTanggalJam(tamuTerpilih?.waktuCheckIn)} s/d ${formatTanggalJam(tamuTerpilih?.waktuCheckOut)}`}
                                     />
-
+                                    {(tamuTerpilih?.ktpUrl || tamuTerpilih?.fotoKtp || tamuTerpilih?.selfieUrl || tamuTerpilih?.fotoSelfie || tamuTerpilih?.suratTugasPath) && (
+                                        <div className="pt-3 border-t border-blue-200 mt-2">
+                                            <p className="font-bold text-blue-700 mb-2 text-[11px] uppercase tracking-wider">Dokumen Identitas</p>
+                                            {tamuTerpilih?.suratTugasPath && (
+                                                <a href={`/api/berkas/${tamuTerpilih.suratTugasPath}`} target="_blank" rel="noopener noreferrer" className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-blue-700 hover:bg-blue-50">
+                                                    <FileText className="h-3.5 w-3.5" /> Lihat Surat Tugas
+                                                </a>
+                                            )}
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div className="text-center">
+                                                    <p className="text-[10px] text-slate-500 mb-1.5 font-medium">Foto KTP</p>
+                                                    {(tamuTerpilih?.ktpUrl || tamuTerpilih?.fotoKtp) ? (
+                                                        <img src={tamuTerpilih.ktpUrl || tamuTerpilih.fotoKtp} alt="KTP" className="w-full h-20 object-cover rounded-lg border border-blue-200 bg-white" />
+                                                    ) : (
+                                                        <div className="w-full h-20 rounded-lg bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center">
+                                                            <IdCard className="h-6 w-6 text-slate-300" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="text-center">
+                                                    <p className="text-[10px] text-slate-500 mb-1.5 font-medium">Foto Selfie</p>
+                                                    {(tamuTerpilih?.selfieUrl || tamuTerpilih?.fotoSelfie) ? (
+                                                        <img src={tamuTerpilih.selfieUrl || tamuTerpilih.fotoSelfie} alt="Selfie" className="w-16 h-20 object-cover rounded-lg border-2 border-blue-300 mx-auto" />
+                                                    ) : (
+                                                        <div className="w-16 h-20 rounded-lg bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center mx-auto">
+                                                            <Camera className="h-6 w-6 text-slate-300" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
                                     {tamuTerpilih?.anggotaRombongan && tamuTerpilih.anggotaRombongan.length > 0 && (
                                         <div className="pt-2 border-t border-blue-200 mt-2">
                                             <p className="font-bold text-blue-700 mb-1 text-[11px] uppercase tracking-wider">Anggota Rombongan ({tamuTerpilih.anggotaRombongan.length} Orang):</p>
@@ -647,16 +1016,17 @@ export default function SatpamDashboard() {
                                 </div>
                                 <div className="flex gap-2">
                                     <Button variant="outline" className="w-1/3" onClick={() => setStepScan(1)}>Sebelumnya</Button>
-                                    <Button 
-                                        className="w-2/3 bg-blue-600 hover:bg-blue-700 text-white" 
-                                        disabled={selectedGedung.length === 0 || (tamuTerpilih?.gedungTujuan !== "VIP" && !selectedKaryawan)} 
-                                        onClick={() => setStepScan(3)}
+                                    <Button
+                                        className="w-2/3 bg-blue-600 hover:bg-blue-700 text-white"
+                                        disabled={selectedGedung.length === 0 || (tamuTerpilih?.gedungTujuan !== "VIP" && !selectedKaryawan)}
+                                        onClick={() => { setFaceVerifStatus("waiting"); setStepScan(3); }}
                                     >
-                                        Lanjut ke NFC
+                                        Lanjut ke Verifikasi Wajah
                                     </Button>
                                 </div>
                             </div>
                         )}
+
                         {stepScan === 2 && roleSatpam === "area" && (
                             <div className="space-y-5">
                                 <div className="bg-green-50 p-4 rounded-xl border border-green-100 space-y-1">
@@ -670,11 +1040,42 @@ export default function SatpamDashboard() {
                                     <InfoRow label="Karyawan Dituju" nilai={tamuTerpilih?.karyawanDituju || "-"} />
                                     <InfoRow label="Dept. Tujuan" nilai={tamuTerpilih?.departemen || "-"} />
                                     <div className="border-t border-green-200 my-2 pt-2"></div>
-                                    <InfoRow 
-                                        label="Waktu Kunjungan" 
-                                        nilai={`${formatTanggalJam(tamuTerpilih?.waktuCheckIn)} s/d ${formatTanggalJam(tamuTerpilih?.waktuCheckOut)}`} 
+                                    <InfoRow
+                                        label="Waktu Kunjungan"
+                                        nilai={`${formatTanggalJam(tamuTerpilih?.waktuCheckIn)} s/d ${formatTanggalJam(tamuTerpilih?.waktuCheckOut)}`}
                                     />
-
+                                    {(tamuTerpilih?.ktpUrl || tamuTerpilih?.fotoKtp || tamuTerpilih?.selfieUrl || tamuTerpilih?.fotoSelfie || tamuTerpilih?.suratTugasPath) && (
+                                        <div className="pt-3 border-t border-green-200 mt-2">
+                                            <p className="font-bold text-green-700 mb-2 text-[11px] uppercase tracking-wider">Dokumen Identitas</p>
+                                            {tamuTerpilih?.suratTugasPath && (
+                                                <a href={`/api/berkas/${tamuTerpilih.suratTugasPath}`} target="_blank" rel="noopener noreferrer" className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-green-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-green-700 hover:bg-green-50">
+                                                    <FileText className="h-3.5 w-3.5" /> Lihat Surat Tugas
+                                                </a>
+                                            )}
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div className="text-center">
+                                                    <p className="text-[10px] text-slate-500 mb-1.5 font-medium">Foto KTP</p>
+                                                    {(tamuTerpilih?.ktpUrl || tamuTerpilih?.fotoKtp) ? (
+                                                        <img src={tamuTerpilih.ktpUrl || tamuTerpilih.fotoKtp} alt="KTP" className="w-full h-20 object-cover rounded-lg border border-green-200 bg-white" />
+                                                    ) : (
+                                                        <div className="w-full h-20 rounded-lg bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center">
+                                                            <IdCard className="h-6 w-6 text-slate-300" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="text-center">
+                                                    <p className="text-[10px] text-slate-500 mb-1.5 font-medium">Foto Selfie</p>
+                                                    {(tamuTerpilih?.selfieUrl || tamuTerpilih?.fotoSelfie) ? (
+                                                        <img src={tamuTerpilih.selfieUrl || tamuTerpilih.fotoSelfie} alt="Selfie" className="w-16 h-20 object-cover rounded-lg border-2 border-green-300 mx-auto" />
+                                                    ) : (
+                                                        <div className="w-16 h-20 rounded-lg bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center mx-auto">
+                                                            <Camera className="h-6 w-6 text-slate-300" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
                                     {tamuTerpilih?.anggotaRombongan && tamuTerpilih.anggotaRombongan.length > 0 && (
                                         <div className="pt-3 border-t border-green-200 mt-2">
                                             <p className="font-bold text-green-700 mb-1.5 text-[11px] uppercase tracking-wider">
@@ -700,96 +1101,44 @@ export default function SatpamDashboard() {
                                     <Button variant="outline" className="w-1/3" onClick={() => setStepScan(1)}>
                                         Sebelumnya
                                     </Button>
-                                    <Button 
-                                        className="w-2/3 bg-green-600 hover:bg-green-700 text-white" 
-                                        onClick={() => setStepScan(3)}
+                                    <Button
+                                        className="w-2/3 bg-green-600 hover:bg-green-700 text-white"
+                                        onClick={() => { setFaceVerifStatus("waiting"); setStepScan(3); }}
                                     >
-                                        Lanjut Berikan Akses Area
+                                        Lanjut ke Verifikasi Wajah
                                     </Button>
                                 </div>
                             </div>
                         )}
+
                         {stepScan === 3 && (
                             <div className="space-y-5">
                                 <div className="space-y-1.5">
                                     <Label className="flex items-center font-semibold">
-                                        <CreditCard className="mr-2 h-4 w-4" /> Tap Kartu NFC
+                                        <Scan className="mr-2 h-4 w-4" /> Verifikasi Wajah Biometrik
                                     </Label>
-                                    <Input
-                                        placeholder="Tap kartu di alat pembaca…"
-                                        autoFocus
-                                        value={uidNfc}
-                                        onChange={(e) => setUidNfc(e.target.value)}
-                                    />
-                                    <p className="text-[10px] text-slate-400">*Pastikan kursor berada di kotak ini saat menempelkan kartu.</p>
+                                    <p className="text-xs text-slate-500">
+                                        Ambil foto wajah tamu lalu verifikasi ke sistem. Bila gagal, tersedia opsi verifikasi manual.
+                                    </p>
                                 </div>
-                                <div className="bg-blue-50 p-4 rounded-lg border border-blue-100">
-                                    <Label className="font-semibold text-blue-900 mb-3 block">Opsi Akses Diberikan</Label>
-                                    {roleSatpam === "gateUtama" ? (
-                                        <div className="space-y-2.5">
-                                            <div className="flex items-center gap-2">
-                                                <Checkbox id="beri-utama" checked={aksesBeri.gateUtama}
-                                                    onCheckedChange={(c) => setAksesBeri({ ...aksesBeri, gateUtama: !!c })} />
-                                                <Label htmlFor="beri-utama" className="cursor-pointer text-sm">Masuk Gate Utama</Label>
-                                            </div>
-                                            <div className="flex items-center gap-2">
-                                                <Checkbox id="beri-parkir" checked={aksesBeri.gateParkir}
-                                                    onCheckedChange={(c) => setAksesBeri({ ...aksesBeri, gateParkir: !!c })} />
-                                                <Label htmlFor="beri-parkir" className="cursor-pointer text-sm">Masuk Gate Parkir {selectedGedung}</Label>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <ul className="list-disc ml-5 text-sm text-blue-800">
-                                            <li>Akses Gate Lobby {lokasiArea}</li>
-                                        </ul>
-                                    )}
-                                </div>
+
+                                <VerifikasiGate
+                                    tiketToken={tiketTokenScan}
+                                    namaTamu={tamuTerpilih?.namaTamu}
+                                    gateDefault={roleSatpam === "gateUtama" ? "GATE_UTAMA" : "GATE_LOBBY"}
+                                    gateOptions={
+                                        roleSatpam === "gateUtama"
+                                            ? (["GATE_UTAMA"] as GateLokasi[])
+                                            : (["GATE_AREA", "GATE_LOBBY", "CHECK_IN"] as GateLokasi[])
+                                    }
+                                    onSelesai={async () => {
+                                        await fetchTamu();
+                                        tutupModal();
+                                    }}
+                                />
+
                                 <div className="flex gap-2">
-                                    <Button variant="outline" className="w-1/3" onClick={() => setStepScan(2)}>Sebelumnya</Button>
-                                    <Button
-                                        className="w-2/3 bg-blue-600 hover:bg-blue-700"
-                                        onClick={() => {
-                                            if (!tamuTerpilih) return;
-
-                                            if (roleSatpam === "gateUtama") {
-                                                if (!uidNfc) { alert("Harap tap kartu NFC terlebih dahulu!"); return; }
-                                                const aksesArr: string[] = [];
-                                                if (aksesBeri.gateUtama) aksesArr.push("Gate Utama");
-                                                if (aksesBeri.gateParkir) aksesArr.push(`Parkir ${selectedGedung}`);
-                                                const finalAkses = aksesArr.join(",");
-
-                                                updateStatusTamu(
-                                                    tamuTerpilih.id,         
-                                                    "Check-in",              
-                                                    uidNfc || "",     
-                                                    "Gate Utama",            
-                                                    new Date().toISOString(),
-                                                    {                        
-                                                        karyawanDituju: selectedKaryawan,
-                                                        departemen: selectedDepartemen, 
-                                                        gedungTujuan: selectedGedung,
-                                                        aksesAktif: finalAkses || ""
-                                                    }
-                                                );
-                                            } else {
-                                                const aksesBaru = tamuTerpilih.aksesAktif 
-                                                    ? `${tamuTerpilih.aksesAktif}, Lobby ${lokasiArea}` 
-                                                    : `Lobby ${lokasiArea}`;
-
-                                                updateStatusTamu(
-                                                    tamuTerpilih.id,             
-                                                    "Check-in Area",             
-                                                    uidNfc || "",         
-                                                    `Lobby ${lokasiArea} Masuk`, 
-                                                    new Date().toISOString(),
-                                                    { aksesAktif: aksesBaru || "" }
-                                                );
-                                            }
-                                            tutupModal();
-                                        }}
-                                    >
-                                        Selesai & Simpan
-                                    </Button>
+                                    <Button variant="outline" className="w-full" onClick={() => setStepScan(2)}>Sebelumnya</Button>
                                 </div>
                             </div>
                         )}
@@ -804,37 +1153,39 @@ export default function SatpamDashboard() {
                     </DialogHeader>
                     <div className="aspect-square bg-black rounded-xl overflow-hidden">
                         <Scanner onScan={(result) => {
-                            if (result?.length) {
-                                const rawQr = result[0].rawValue.toString().trim(); 
-                                const cleanId = rawQr.replace("PKC-", "").replace("VIP-", "").trim(); 
-                                console.log("DATA TAMU:", { rawQr, cleanId }); 
-                                const found = dataTamu.find((t) => {
-                                    if (!t) return false;
-                                    const scanndIdMurni = Number(rawQr.replace("PKC-", "").replace("VIP-", "").trim());
-                                    const dbIdMurni = Number(t.id);
-                                    const matchId = dbIdMurni === scanndIdMurni;
-                                    const matchNfc = t.nfcId === rawQr || t.kartuNfcId === rawQr || String(t.kartuNfcId) === cleanId;
-                                    return matchId || matchNfc;
-                                });
-                                
-                                if (found) { 
-                                    setTamuTerpilih(found); 
-                                    setStepScan(2); 
-                                    setModalAction("checkout"); 
-                                } else {
-                                    alert(`Data tidak ditemukan atau tamu sudah checkout! \nKamera baca: "${rawQr}" \nSistem nyari ID Angka: ${Number(cleanId)}`);
-                                }
+                            if (!result) return;
+                            let rawQr = "";
+                            if (typeof result === "string") {
+                                rawQr = result;
+                            } else if (Array.isArray(result) && result.length > 0) {
+                                const resObj = result[0] as any;
+                                rawQr = resObj?.rawValue || resObj?.text || String(result[0]);
+                            } else if (result && typeof result === "object") {
+                                rawQr = (result as any).rawValue || (result as any).text || "";
                             }
+                            rawQr = rawQr.trim();
+                            if (!rawQr) return;
+                            // QR tiket berisi tiketToken acak; cocokkan via tiketToken (fallback nfc/id).
+                            const found = dataTamu.find((t: any) => {
+                                if (!t) return false;
+                                const dbToken = String(t.tiketToken || "").trim();
+                                const dbNfcId = String(t.nfcId || "").trim();
+                                return (dbToken && dbToken === rawQr) || dbNfcId === rawQr || String(t.id) === rawQr;
+                            });
+                            setTamuTerpilih(found ?? null);
+                            setTiketTokenScan(found?.tiketToken || rawQr);
+                            setStepScan(3);
+                            setModalAction("checkout");
                         }}
                         />
                     </div>
-                    <Button variant="outline" size="sm" className="text-[10px] w-full mt-2" onClick={() => { 
-                            if (tamuTerpilih) {
-                                setStepScan(2); 
-                                setModalAction("checkout");
-                            } else {
-                                alert("Pilih tamu terlebih dahulu");
+                    <Button variant="outline" size="sm" className="text-[10px] w-full mt-2" onClick={() => {
+                            if (dataTamu.length) {
+                                setTamuTerpilih(dataTamu[0]);
+                                setTiketTokenScan(dataTamu[0].tiketToken || null);
                             }
+                            setStepScan(3);
+                            setModalAction("checkout");
                         }}
                     >
                         (Dev) Lewati Kamera
@@ -866,7 +1217,6 @@ export default function SatpamDashboard() {
                             <div className="flex justify-between border-b pb-1.5"><span className="text-slate-400">Gedung Tujuan</span><span className="font-semibold text-slate-700">{tamuTerpilih?.gedungTujuan || "-"}</span></div>
                             <div className="flex justify-between border-b pb-1.5"><span className="text-slate-400">NFC Card UID</span><span className="font-mono text-slate-600">{tamuTerpilih?.nfcId || tamuTerpilih?.uidNfc || "Belum Terpasang"}</span></div>
                         </div>
-
                         {tamuTerpilih?.gedungTujuan !== "VIP" && tamuTerpilih?.anggotaRombongan && tamuTerpilih.anggotaRombongan.length > 0 && (
                             <div className="p-3 bg-blue-50/50 border border-blue-100 rounded-xl space-y-1.5 text-left">
                                 <p className="text-xs font-bold uppercase tracking-wider text-blue-700 flex items-center gap-1">
@@ -881,9 +1231,9 @@ export default function SatpamDashboard() {
                                 </div>
                             </div>
                         )}
-                        {(tamuTerpilih?.gedungTujuan === "VIP" || tamuTerpilih?.isVip) && (tamuTerpilih?.jumlahRombongan > 0 || tamuTerpilih?.jumlahAnggotaVip > 0) && (
+                        {(tamuTerpilih?.gedungTujuan === "VIP" || tamuTerpilih?.isVip || tamuTerpilih?.tipeTamu === "vip") && (tamuTerpilih?.jumlahTamu > 0 || tamuTerpilih?.jumlahRombongan > 0 || tamuTerpilih?.jumlahAnggotaVip > 0) && (
                             <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-left text-xs font-bold text-amber-800">
-                                membawa Pengikut VIP: +{tamuTerpilih?.jumlahRombongan || tamuTerpilih?.jumlahAnggotaVip} Orang
+                                membawa Pengikut VIP: +{tamuTerpilih?.jumlahTamu || tamuTerpilih?.jumlahRombongan || tamuTerpilih?.jumlahAnggotaVip} Orang
                             </div>
                         )}
                         <div className="pt-2 border-t border-slate-200 text-left">
@@ -951,7 +1301,6 @@ export default function SatpamDashboard() {
                             {stepScan === 1 ? "Scan Tiket Keluar" : `Proses Check-out: ${tamuTerpilih?.namaTamu}`}
                         </DialogTitle>
                     </DialogHeader>
-
                     {roleSatpam === "gateUtama" && (
                         <div className="space-y-4">
                             {stepScan === 1 && (
@@ -972,19 +1321,22 @@ export default function SatpamDashboard() {
                                             const ditemukan = dataTamu.find(t => {
                                                 if (!t) return false;
                                                 const dbIdMurni = String(t.id || "").trim().replace(/^0+/, "");
-                                                return dbIdMurni === scanMurni || String(t.id) === rawQr || String(t.nfcId) === rawQr;
+                                                const dbToken = String(t.tiketToken || "").trim();
+                                                return (dbToken && dbToken === rawQr) || dbIdMurni === scanMurni || String(t.id) === rawQr || String(t.nfcId) === rawQr;
                                             });
                                             if (ditemukan) {
                                                 setTamuTerpilih(ditemukan);
-                                                setStepScan(2); 
+                                                setTiketTokenScan(ditemukan.tiketToken || rawQr);
+                                                setStepScan(2);
                                             } else {
-                                                alert(`Data tiket QR (${rawQr}) tidak ditemukan!`);
+                                                setTamuTerpilih(null);
+                                                setTiketTokenScan(rawQr);
+                                                setStepScan(2);
                                             }
                                         }} />
                                     </div>
                                 </div>
                             )}
-
                             {stepScan === 2 && tamuTerpilih && (
                                 <div className="space-y-4">
                                     <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3 text-xs">
@@ -995,7 +1347,6 @@ export default function SatpamDashboard() {
                                             <div><span className="text-slate-400">Karyawan Dituju:</span> <p className="font-medium text-slate-700">{tamuTerpilih.karyawanDituju || "-"}</p></div>
                                             <div><span className="text-slate-400">Gedung Tujuan:</span> <p className="font-bold text-blue-600">{tamuTerpilih.gedungTujuan || "-"}</p></div>
                                         </div>
-
                                         {tamuTerpilih?.anggotaRombongan && tamuTerpilih?.anggotaRombongan?.length > 0 && (
                                             <div className="pt-2 border-t border-slate-200">
                                                 <p className="font-bold text-blue-600 mb-1">Anggota Rombongan ({tamuTerpilih.anggotaRombongan.length} Orang):</p>
@@ -1008,7 +1359,6 @@ export default function SatpamDashboard() {
                                                 </div>
                                             </div>
                                         )}
-
                                         <div className="pt-2 border-t border-slate-200">
                                             <p className="font-bold text-slate-600 mb-1">Riwayat Tap Aktual Kartu:</p>
                                             <div className="pl-3 border-l-2 border-slate-300 space-y-1.5 text-[11px]">
@@ -1036,144 +1386,45 @@ export default function SatpamDashboard() {
                                     <div className="flex gap-2 pt-2">
                                         <Button variant="outline" className="flex-1" onClick={tutupModal}>Batal</Button>
                                         <Button className="flex-1 bg-blue-600 hover:bg-blue-700 text-white" onClick={() => setStepScan(3)}>
-                                            Lanjut ke Tap NFC
+                                            Lanjut ke Verifikasi
                                         </Button>
                                     </div>
                                 </div>
                             )}
-
                             {stepScan === 3 && (
                                 <div className="space-y-4">
-                                    <div className="bg-red-50 p-4 rounded-lg border border-red-100">
-                                        <Label className="text-red-800 font-semibold mb-2 block">Tap NFC untuk Melepas Akses</Label>
-                                        <Input
-                                            className="border-red-300 focus-visible:ring-red-500"
-                                            placeholder="Tap kartu NFC di sini…"
-                                            autoFocus value={uidNfc}
-                                            onChange={(e) => setUidNfc(e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="flex gap-2">
-                                        <Button 
-                                            variant="outline" 
-                                            className="flex-1" 
-                                            onClick={() => {
-                                                if (tamuTerpilih?.gedungTujuan === "VIP" || tamuTerpilih?.isVip) {
-                                                    tutupModal();
-                                                } else {
-                                                    setStepScan(2);
-                                                }
-                                            }}
-                                        >
-                                            Kembali
-                                        </Button>
-                                        
-                                        <Button 
-                                            variant="destructive" 
-                                            className="flex-1" 
-                                            onClick={async () => {
-                                                if (!tamuTerpilih?.id) return;
-                                                try {
-                                                    const respon = await fetch("/api/tamu", {
-                                                        method: "PATCH",
-                                                        headers: { "Content-Type": "application/json" },
-                                                        body: JSON.stringify({ 
-                                                            idTamu: tamuTerpilih.id, 
-                                                            aksi: "CHECKOUT",
-                                                            lokasi: "Gate Keluar (Utama)" 
-                                                        })
-                                                    });
-                                                    const hasil = await respon.json();
-                                                    if (hasil.ok) {
-                                                        if (typeof (window as any).setTamuTerpilih === "function" || true) {
-                                                            try {
-                                                                const updater = (setTamuTerpilih as any);
-                                                                if (typeof updater === "function") {
-                                                                    updater((prev: any) => prev ? { ...prev, riwayatTap: hasil.riwayatTap } : prev);
-                                                                }
-                                                            } catch (e) {
-                                                                console.error(e);
-                                                            }
-                                                        }
-
-                                                        alert("Selesai! Tamu berhasil keluar dan log tersimpan.");
-                                                        tutupModal();
-                                                        if (typeof fetchTamu === "function") fetchTamu();
-                                                        else window.location.reload();
-                                                    } else {
-                                                        alert(hasil.message || "Gagal checkout.");
-                                                    }
-                                                } catch (err) {
-                                                    console.error("Error checkout:", err);
-                                                }
-                                            }}
-                                        >
-                                            Selesaikan Check-out
-                                        </Button>
-                                    </div>
+                                    <VerifikasiGate
+                                        tiketToken={tiketTokenScan ?? tamuTerpilih?.tiketToken ?? null}
+                                        namaTamu={tamuTerpilih?.namaTamu}
+                                        gateDefault={"CHECK_OUT"}
+                                        gateOptions={["CHECK_OUT"] as GateLokasi[]}
+                                        onSelesai={async () => { await fetchTamu(); tutupModal(); }}
+                                    />
+                                    <Button variant="outline" className="w-full" onClick={() => setStepScan(2)}>Kembali</Button>
                                 </div>
                             )}
                         </div>
                     )}
-
                     {roleSatpam === "area" && (
                         <div className="space-y-4">
-                            <p className="text-sm text-slate-600">
-                                Cabut izin akses Gate Lobby untuk tamu ini. Tamu tetap bisa menggunakan akses lain untuk keluar kawasan.
-                            </p>
-                            <div className="bg-orange-50 p-4 rounded-lg border border-orange-100">
-                                <Label className="text-orange-800 font-semibold mb-2 block">Tap NFC untuk Cabut Akses Lobby</Label>
-                                <Input
-                                    className="border-orange-300 focus-visible:ring-orange-500"
-                                    placeholder="Tap kartu NFC di sini…"
-                                    autoFocus value={uidNfc}
-                                    onChange={(e) => setUidNfc(e.target.value)}
+                            {stepScan < 3 ? (
+                                <>
+                                    <p className="text-sm text-slate-600">
+                                        Scan QR tiket tamu, lalu verifikasi wajah untuk check-out dari area.
+                                    </p>
+                                    <Button className="w-full bg-blue-600 hover:bg-blue-700 text-white" onClick={() => setStepScan(3)}>
+                                        Lanjut ke Verifikasi Wajah
+                                    </Button>
+                                </>
+                            ) : (
+                                <VerifikasiGate
+                                    tiketToken={tiketTokenScan ?? tamuTerpilih?.tiketToken ?? null}
+                                    namaTamu={tamuTerpilih?.namaTamu}
+                                    gateDefault={"CHECK_OUT"}
+                                    gateOptions={["CHECK_OUT"] as GateLokasi[]}
+                                    onSelesai={async () => { await fetchTamu(); tutupModal(); }}
                                 />
-                            </div>
-                            <DialogFooter className="flex gap-2">
-                                <Button variant="outline" onClick={tutupModal}>Batal</Button>
-                                <Button 
-                                    variant="destructive" 
-                                    onClick={async () => {
-                                        if (!tamuTerpilih?.id) return;
-                                        try {
-                                            const respon = await fetch("/api/tamu", {
-                                                method: "PATCH",
-                                                headers: { "Content-Type": "application/json" },
-                                                body: JSON.stringify({ 
-                                                    idTamu: tamuTerpilih.id, 
-                                                    aksi: "CHECKOUT",
-                                                    lokasi: `Gate Keluar (Lobby ${lokasiArea || "Area"})` 
-                                                })
-                                            });
-                                            const hasil = await respon.json();
-                                            if (hasil.ok) {
-                                                if (typeof (window as any).setTamuTerpilih === "function" || true) {
-                                                    try {
-                                                        const updater = (setTamuTerpilih as any);
-                                                        if (typeof updater === "function") {
-                                                            updater((prev: any) => prev ? { ...prev, riwayatTap: hasil.riwayatTap } : prev);
-                                                        }
-                                                    } catch (e) {
-                                                        console.error(e);
-                                                    }
-                                                }
-
-                                                alert("Sukses cabut akses area!");
-                                                tutupModal();
-                                                if (typeof fetchTamu === "function") fetchTamu();
-                                                else window.location.reload();
-                                            } else {
-                                                alert(hasil.message || "Gagal.");
-                                            }
-                                        } catch (err) {
-                                            console.error("Error area checkout:", err);
-                                        }
-                                    }}
-                                >
-                                    Cabut Akses & Selesai
-                                </Button>
-                            </DialogFooter>
+                            )}
                         </div>
                     )}
                 </DialogContent>
@@ -1196,17 +1447,19 @@ export default function SatpamDashboard() {
                             )}
                         </DialogTitle>
                     </DialogHeader>
-
                     <div className="flex-1 overflow-y-auto px-6 pt-2 pb-6 space-y-3 min-h-0 text-slate-800">
                     {tamuTerpilih && (
                         <div className="space-y-3">
                             {(tamuTerpilih?.tipeTamu === "vip" || tamuTerpilih?.isVip) ? (
                                 <div className="space-y-1 bg-amber-50/50 p-3 rounded-xl border border-amber-100 -mt-1">
                                     <InfoRow label="ID Tamu VIP" nilai={formatIdTamu(tamuTerpilih.id, true)} />
-                                    <InfoRow label="Nama Lengkap" nilai={tamuTerpilih.namaTamu || tamuTerpilih.name || "-"} />
-                                    <InfoRow label="Asal / Instansi" nilai={tamuTerpilih.asalInstansi || tamuTerpilih.instansi || "Tamu VIP"} />
-                                    <InfoRow label="No. Handphone" nilai={tamuTerpilih.noTelp || tamuTerpilih.phone || "-"} />
+                                    <InfoRow label="Instansi / Perusahaan" nilai={tamuTerpilih.asalInstansi || tamuTerpilih.instansi || "Tamu VIP"} />
+                                    <InfoRow label="No. Telp Perwakilan" nilai={tamuTerpilih.noTelp || tamuTerpilih.phone || "-"} />
+                                    <InfoRow label="Departemen Dituju" nilai={tamuTerpilih.departemen || "-"} />
+                                    <InfoRow label="Waktu Kunjungan" nilai={tamuTerpilih.waktuKunjungan ? formatTanggalJam(tamuTerpilih.waktuKunjungan) : "-"} />
                                     <InfoRow label="Keperluan / Tujuan" nilai={tamuTerpilih.tujuanKunjungan || "-"} />
+                                    <InfoRow label="Jumlah Tamu" nilai={`${(tamuTerpilih.jumlahTamu ?? 0) + 1} orang`} />
+                                    <InfoRow label="No. Kartu NFC" nilai={tamuTerpilih.nfcId || "-"} />
                                     <InfoRow label="Akses Gedung" nilai={tamuTerpilih.aksesAktif || "-"} />
                                     <div className="border-t border-amber-200/60 my-2 pt-2"></div>
                                     <InfoRow label="Tipe Akses" nilai="VIP PASS (Tanpa Batas Waktu)" />
@@ -1222,17 +1475,47 @@ export default function SatpamDashboard() {
                                     <InfoRow label="Tujuan Kunjungan" nilai={tamuTerpilih.tujuanKunjungan || "-"} />
                                     <InfoRow label="Karyawan Dituju" nilai={tamuTerpilih.karyawanDituju || tamuTerpilih.karyawan || "-"} />
                                     <InfoRow label="Departemen" nilai={tamuTerpilih.departemen || "-"} />
-                                    
                                     <div className="border-t border-blue-100 my-2 pt-2"></div>
-                                    <InfoRow 
-                                        label="Rencana Kunjungan" 
+                                    <InfoRow
+                                        label="Rencana Kunjungan"
                                         nilai={tamuTerpilih.waktuCheckIn && tamuTerpilih.waktuCheckOut ? (
                                             `${formatTanggalJam(tamuTerpilih.waktuCheckIn)} s/d ${formatTanggalJam(tamuTerpilih.waktuCheckOut)}`
-                                        ) : "-"} 
+                                        ) : "-"}
                                     />
+                                    {(tamuTerpilih?.ktpUrl || tamuTerpilih?.fotoKtp || tamuTerpilih?.selfieUrl || tamuTerpilih?.fotoSelfie || tamuTerpilih?.suratTugasPath) && (
+                                        <div className="pt-3 border-t border-blue-100 mt-2">
+                                            <p className="font-bold text-blue-700 mb-2 text-[11px] uppercase tracking-wider">Dokumen Identitas</p>
+                                            {tamuTerpilih?.suratTugasPath && (
+                                                <a href={`/api/berkas/${tamuTerpilih.suratTugasPath}`} target="_blank" rel="noopener noreferrer" className="mb-2 inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-blue-700 hover:bg-blue-50">
+                                                    <FileText className="h-3.5 w-3.5" /> Lihat Surat Tugas
+                                                </a>
+                                            )}
+                                            <div className="grid grid-cols-2 gap-3">
+                                                <div className="text-center">
+                                                    <p className="text-[10px] text-slate-500 mb-1.5 font-medium">Foto KTP</p>
+                                                    {(tamuTerpilih?.ktpUrl || tamuTerpilih?.fotoKtp) ? (
+                                                        <img src={tamuTerpilih.ktpUrl || tamuTerpilih.fotoKtp} alt="KTP" className="w-full h-20 object-cover rounded-lg border border-blue-200 bg-white" />
+                                                    ) : (
+                                                        <div className="w-full h-20 rounded-lg bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center">
+                                                            <IdCard className="h-6 w-6 text-slate-300" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                <div className="text-center">
+                                                    <p className="text-[10px] text-slate-500 mb-1.5 font-medium">Foto Selfie</p>
+                                                    {(tamuTerpilih?.selfieUrl || tamuTerpilih?.fotoSelfie) ? (
+                                                        <img src={tamuTerpilih.selfieUrl || tamuTerpilih.fotoSelfie} alt="Selfie" className="w-16 h-20 object-cover rounded-lg border-2 border-blue-300 mx-auto" />
+                                                    ) : (
+                                                        <div className="w-16 h-20 rounded-lg bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center mx-auto">
+                                                            <Camera className="h-6 w-6 text-slate-300" />
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
                                 </div>
                             )}
-
                             {tamuTerpilih.anggotaRombongan && tamuTerpilih.anggotaRombongan.length > 0 && (
                                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
                                     <p className="font-bold text-slate-700 mb-1.5 text-xs uppercase tracking-wider">
@@ -1248,7 +1531,6 @@ export default function SatpamDashboard() {
                                     </div>
                                 </div>
                             )}
-
                             <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                                 <p className="font-bold text-slate-700 border-b border-slate-200 pb-1.5 uppercase tracking-wider text-[11px]">
                                     Riwayat Tap Aktual (Sistem)
@@ -1260,7 +1542,6 @@ export default function SatpamDashboard() {
                                             <span className="text-slate-500 font-mono text-[11px]">{formatTanggalJam(tamuTerpilih.checkin || tamuTerpilih.aktualCheckIn)}</span>
                                         </p>
                                     )}
-
                                     {Array.isArray(tamuTerpilih.riwayatTap) && tamuTerpilih.riwayatTap.length > 0 ? (
                                         tamuTerpilih.riwayatTap.map((log: any, index: number) => (
                                             <p key={index} className="text-slate-700 flex justify-between py-0.5 border-b border-slate-100 last:border-0">
@@ -1273,14 +1554,12 @@ export default function SatpamDashboard() {
                                             <p className="text-slate-600 py-0.5">• {tamuTerpilih.riwayatTap}</p>
                                         ) : null
                                     )}
-
                                     {(tamuTerpilih.checkout || tamuTerpilih.aktualCheckOut) && (
                                         <p className="text-slate-700 flex justify-between py-0.5 border-b border-slate-100 last:border-0">
                                             <span className="font-medium">• Selesai Kunjungan (Sistem)</span>
                                             <span className="text-slate-500 font-mono text-[11px]">{formatTanggalJam(tamuTerpilih.checkout || tamuTerpilih.aktualCheckOut)}</span>
                                         </p>
                                     )}
-
                                     {!(tamuTerpilih.checkin || tamuTerpilih.aktualCheckIn) && !tamuTerpilih.riwayatTap && (
                                         <p className="text-slate-400 italic py-1 text-center">Belum ada aktivitas tap kartu.</p>
                                     )}
@@ -1299,20 +1578,9 @@ export default function SatpamDashboard() {
                             <FaCrown className="h-5 w-5 shrink-0" /> Registrasi Kunjungan Tamu VIP
                         </DialogTitle>
                     </DialogHeader>
-
                     <div className="flex-1 overflow-y-auto p-6 space-y-4 min-h-0">
                         {stepVip === 1 && (
                             <div className="space-y-4">
-                                <div className="space-y-1">
-                                    <label className="text-xs font-semibold text-slate-600">Nama Lengkap Tamu</label>
-                                    <input 
-                                        type="text" 
-                                        className="w-full px-3 py-2 border rounded-lg text-sm bg-white text-slate-900" 
-                                        placeholder="Masukkan nama tamu VIP..."
-                                        value={namaVip}
-                                        onChange={(e) => setNamaVip(e.target.value)}
-                                    />
-                                </div>
                                 <div className="space-y-1">
                                     <label className="text-xs font-semibold text-slate-600">Instansi / Perusahaan</label>
                                     <input 
@@ -1334,9 +1602,31 @@ export default function SatpamDashboard() {
                                     />
                                 </div>
                                 <div className="space-y-1">
+                                    <label className="text-xs font-semibold text-slate-600">Departemen Dituju</label>
+                                    <select
+                                        className="w-full px-3 py-2 border rounded-lg text-sm bg-white text-slate-900"
+                                        value={departemenVip}
+                                        onChange={(e) => setDepartemenVip(e.target.value)}
+                                    >
+                                        <option value="">— Pilih departemen —</option>
+                                        {daftarDepartemenVip.map((d) => (
+                                            <option key={d.nama} value={d.nama}>{d.nama}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="space-y-1">
+                                    <label className="text-xs font-semibold text-slate-600">Waktu Kunjungan</label>
+                                    <input
+                                        type="datetime-local"
+                                        className="w-full px-3 py-2 border rounded-lg text-sm bg-white text-slate-900"
+                                        value={waktuKunjunganVip}
+                                        onChange={(e) => setWaktuKunjunganVip(e.target.value)}
+                                    />
+                                </div>
+                                <div className="space-y-1">
                                     <label className="text-xs font-semibold text-slate-600">Tujuan Kunjungan</label>
-                                    <textarea 
-                                        className="w-full px-3 py-2 border rounded-lg text-sm bg-white text-slate-900" 
+                                    <textarea
+                                        className="w-full px-3 py-2 border rounded-lg text-sm bg-white text-slate-900"
                                         placeholder="Masukkan detail tujuan kunjungan..."
                                         rows={3}
                                         value={tujuanVip}
@@ -1363,7 +1653,6 @@ export default function SatpamDashboard() {
                                 </div>
                             </div>
                         )}
-
                         {stepVip === 2 && (
                             <div className="space-y-4">
                                 <div className={`p-4 rounded-xl border text-center space-y-3 ${uidNfc ? "bg-emerald-50 border-emerald-200" : "bg-amber-50 border-amber-200 border-dashed"}`}>
@@ -1372,7 +1661,6 @@ export default function SatpamDashboard() {
                                             {uidNfc ? "Kartu NFC Berhasil Terdeteksi" : "Silakan Tap Kartu NFC VIP ke Reader..."}
                                         </p>
                                     </div>
-
                                     <div className="max-w-xs mx-auto pt-1">
                                         <label className="block text-[11px] font-semibold text-slate-500 text-left mb-1 uppercase tracking-wider">
                                             Input UID Manual:
@@ -1402,14 +1690,13 @@ export default function SatpamDashboard() {
                             </div>
                         )}
                     </div>
-
                     <DialogFooter className="p-6 pt-4 border-t border-slate-100 shrink-0">
                         {stepVip === 1 ? (
                             <Button 
                                 className="bg-amber-600 hover:bg-amber-700 text-white w-full"
                                 onClick={() => {
-                                    if (!namaVip || !instansiVip || !tujuanVip) {
-                                        alert("Harap lengkapi nama, instansi, dan tujuan terlebih dahulu!");
+                                    if (!instansiVip || !tujuanVip || !departemenVip) {
+                                        alert("Harap lengkapi instansi, departemen dituju, dan tujuan terlebih dahulu!");
                                         return;
                                     }
                                     setStepVip(2);
@@ -1433,11 +1720,21 @@ export default function SatpamDashboard() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </div> 
+
+            {/* ── Dialog Scan Tamu (alur gate terpadu, POST /api/gate/scan) ── */}
+            <ScanTamuDialog
+                open={scanDialogOpen}
+                onOpenChange={setScanDialogOpen}
+                modeGate={modeGate}
+                gedung={modeGate === "UTAMA" ? null : (gedungGate || null)}
+                aksiDipilih={aksiScanDipilih}
+                onSukses={() => { void fetchTamu(); }}
+            />
+        </div>
     );
 }
 
-export function RombonganExpandRow({ anggota, colSpan }: { anggota: any[]; colSpan: number }) {
+function RombonganExpandRow({ anggota, colSpan }: { anggota: any[]; colSpan: number }) {
     return (
         <TableRow className="bg-slate-50/80 border-b border-dashed border-slate-200">
             <TableCell colSpan={colSpan} className="py-0 px-0">
@@ -1456,6 +1753,7 @@ export function RombonganExpandRow({ anggota, colSpan }: { anggota: any[]; colSp
                                 </div>
                                 <div className="min-w-0 flex-1 space-y-0.5">
                                     <p className="truncate text-sm font-bold text-slate-700">{a.nama || "-"}</p>
+                                    {a.nik && <p className="text-xs text-slate-500 font-mono">NIK: {a.nik}</p>}
                                     <p className="truncate text-xs text-slate-500 font-mono">📧 {a.email && a.email !== "-" ? a.email : "Tidak ada email"}</p>
                                     <p className="text-xs text-slate-500">📞 {a.noTelp && a.noTelp !== "-" ? a.noTelp : (a.noHp && a.noHp !== "-" ? a.noHp : "Tidak ada no telp")}</p>
                                 </div>
@@ -1468,7 +1766,7 @@ export function RombonganExpandRow({ anggota, colSpan }: { anggota: any[]; colSp
     );
 }
 
-export function OverviewRow({ 
+function OverviewRow({ 
     item, 
     index, 
     roleSatpam, 
@@ -1486,10 +1784,24 @@ export function OverviewRow({
     formatIdTamu: (id: any, vip: boolean) => string;
 }) {
     const [expanded, setExpanded] = useState(false);
+    // Render pertama (SSR + hidrasi awal) TIDAK boleh bergantung pada waktu
+    // sekarang — kalau tidak, string di cell akan beda antara server & client
+    // (mis. 14:57 vs 14:58) dan React membuang seluruh subtree sehingga tabel
+    // kosong. Nilai relatif dihitung setelah mount saja.
+    const [sudahMount, setSudahMount] = useState(false);
+    useEffect(() => { setSudahMount(true); }, []);
+
     const isVip = item.gedungTujuan === "VIP" || item.isVip;
     const hasRombonganReguler = !isVip && item.anggotaRombongan && item.anggotaRombongan.length > 0;
-    const jumlahPengikutVip = item.jumlahRombongan || item.jumlahAnggotaVip || item.jumlahAnggota || 0;
+    const jumlahPengikutVip = item.jumlahTamu || item.jumlahRombongan || item.jumlahAnggotaVip || item.jumlahAnggota || 0;
     const st = item.statusKunjungan || "Menunggu";
+
+    const statusAktif = ["Menunggu", "Menunggu Gate Utama", "Check-in", "Check-in Area"].includes(st);
+    // VIP tidak punya batas waktu, jadi tidak dihitung. Baru ada setelah mount
+    // agar SSR dan hidrasi awal tidak membaca Date.now().
+    const terlambat = sudahMount && statusAktif && !isVip
+        ? hitungKeterlambatan(item.waktuCheckOut)
+        : null;
 
     return (
         <>
@@ -1498,10 +1810,12 @@ export function OverviewRow({
                 className={`${
                     isVip 
                         ? "bg-amber-50/50 hover:bg-amber-100/60" 
-                        : hasRombonganReguler 
-                            ? "bg-blue-50/30 hover:bg-blue-50/60" 
-                            : "hover:bg-slate-50"
-                } ${hasRombonganReguler ? "cursor-pointer border-l-4 border-l-blue-500" : ""} transition-colors text-sm`}
+                        : terlambat
+                            ? "bg-red-50/40 hover:bg-red-50/60"
+                            : hasRombonganReguler 
+                                ? "bg-blue-50/30 hover:bg-blue-50/60" 
+                                : "hover:bg-slate-50"
+                } ${hasRombonganReguler ? "cursor-pointer border-l-4 border-l-blue-500" : ""} ${terlambat && !isVip ? "border-l-4 border-l-red-400" : ""} transition-colors text-sm`}
             >
                 <TableCell className="px-3 py-2.5 text-xs font-medium text-slate-500 text-center w-12">
                     {index + 1}
@@ -1534,75 +1848,61 @@ export function OverviewRow({
                 <TableCell className="px-3 py-2.5 text-slate-600 text-xs">{item.email || "-"}</TableCell>
                 <TableCell className="px-3 py-2.5 text-slate-600 truncate max-w-[150px]">{item.tujuanKunjungan || item.tujuanVip || "-"}</TableCell>
                 <TableCell className="px-3 py-2.5 text-slate-600">{item.karyawanDituju || "Direksi / Manajemen"}</TableCell>
-                <TableCell className="px-3 py-2.5 text-xs">{fmtDt(item.waktuCheckIn)}</TableCell>
-                <TableCell className="px-3 py-2.5 text-xs">{fmtDt(item.waktuCheckOut)}</TableCell>
+                <TableCell className="px-3 py-2.5 text-xs" suppressHydrationWarning>{fmtDt(item.waktuCheckIn)}</TableCell>
+                <TableCell className="px-3 py-2.5 text-xs" suppressHydrationWarning>{fmtDt(item.waktuCheckOut)}</TableCell>
+
                 <TableCell>
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ring-1 ${
-                        st === "Menunggu" || st === "Menunggu Gate Utama" ? "bg-yellow-100 text-yellow-800 ring-yellow-300" :
-                        st === "Check-in" ? "bg-blue-100 text-blue-800 ring-blue-300" :
-                        st === "Check-in Area" ? "bg-green-100 text-green-800 ring-green-300" :
-                        st === "Check-out" ? "bg-red-100 text-red-800 ring-red-300" : "bg-gray-100 text-gray-700 ring-gray-300"
-                    }`}>
-                        {st}
-                    </span>
-                </TableCell>
-                <TableCell onClick={(e) => e.stopPropagation()}>
-                    <div className="flex gap-1">
-                        {roleSatpam === "gateUtama" && (
-                            <>
-                                {st === "Menunggu" && (
-                                    <Button size="sm" className="h-7 text-xs bg-blue-600" onClick={() => { setTamuTerpilih(item); setStepScan(2); setModalAction("checkin"); }}>
-                                        Check-in
-                                    </Button>
-                                )}
-                                {(st === "Check-in" || st === "Check-in Area") && (
-                                    <Button 
-                                        size="sm" 
-                                        variant="destructive" 
-                                        className="h-7 text-xs" 
-                                        onClick={() => { 
-                                            setTamuTerpilih(item); 
-                                            if (item.gedungTujuan === "VIP" || item.isVip) {
-                                                setStepScan(3);
-                                            } else {
-                                                setStepScan(1);
-                                            }
-                                            setModalAction("checkout");
-                                        }}
-                                    >
-                                        Check-out
-                                    </Button>
-                                )}
-                            </>
-                        )}
-                        {roleSatpam === "area" && (
-                            <>
-                                {st === "Check-in" && (
-                                    <Button size="sm" className="h-7 text-xs bg-green-600" onClick={() => { setTamuTerpilih(item); setStepScan(2); setModalAction("checkin"); }}>
-                                        Masuk Area
-                                    </Button>
-                                )}
-                                {st === "Check-in Area" && (
-                                    <Button 
-                                        size="sm" 
-                                        variant="destructive" 
-                                        className="h-7 text-xs" 
-                                        onClick={() => { 
-                                            setTamuTerpilih(item); 
-                                            if (item.gedungTujuan === "VIP" || item.isVip) {
-                                                setStepScan(3);
-                                            } else {
-                                                setStepScan(1);
-                                            }
-                                            setModalAction("checkout");
-                                        }}
-                                    >
-                                        Keluar Area
-                                    </Button>
-                                )}
-                            </>
+                    <div className="flex flex-col gap-1">
+                        {(() => {
+                            // Pakai labelStatusTamu dari lib/label-status.ts — satu sumber
+                            // yang menormalkan status lama (DISETUJUI/DI_AREA_GEDUNG/DI_LOBBY/
+                            // BERTEMU_KARYAWAN) & baru (MENUNGGU_CHECKIN/DI_AREA_TUJUAN/dst).
+                            const l = labelStatusTamu(item.statusAkses, item.subPosisi, item.gedungTerakhir);
+                            return (
+                                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ring-1 w-fit ${l.kelas}`}>
+                                    {l.teks}
+                                </span>
+                            );
+                        })()}
+
+                        {terlambat && (
+                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-red-600 bg-red-50 border border-red-200 rounded-md px-1.5 py-0.5 w-fit whitespace-nowrap">
+                                ⚠️ {terlambat}
+                            </span>
                         )}
                     </div>
+                </TableCell>
+                
+
+                <TableCell>
+                    {(() => {
+                        // Kolom "Aksi" menampilkan AKSI TERAKHIR dari RiwayatStatusTamu
+                        // (join di /api/satpam/tamu). Label pakai bahasa Indonesia yang
+                        // sama dengan dialog hasil scan, ditambah gedung bila ada.
+                        const a = item.aksiTerakhir;
+                        if (!a?.aksi) {
+                            return <span className="text-xs text-slate-400">-</span>;
+                        }
+                        const LABEL: Record<string, string> = {
+                            CHECKIN_UTAMA: "Check-in Utama",
+                            CHECKOUT_UTAMA: "Check-out Utama",
+                            CHECKIN_AREA: "Check-in Area",
+                            CHECKOUT_AREA: "Check-out Area",
+                            CHECKIN_LOBBY: "Check-in Lobby",
+                            CHECKOUT_LOBBY: "Check-out Lobby",
+                            SCAN_DITOLAK: "Scan ditolak",
+                            PERUBAHAN_ADMIN: "Perubahan admin",
+                        };
+                        const teks = LABEL[a.aksi] ?? a.aksi;
+                        const tolak = a.aksi === "SCAN_DITOLAK";
+                        return (
+                            <div className="flex flex-col gap-0.5">
+                                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 w-fit ${tolak ? "bg-red-100 text-red-700 ring-red-200" : "bg-slate-100 text-slate-700 ring-slate-200"}`}>
+                                    {teks}{a.gedung ? ` ${a.gedung}` : ""}
+                                </span>
+                            </div>
+                        );
+                    })()}
                 </TableCell>
                 
                 <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
@@ -1611,7 +1911,6 @@ export function OverviewRow({
                     </Button>
                 </TableCell>
             </TableRow>
-
             {hasRombonganReguler && expanded && (
                 <RombonganExpandRow anggota={item.anggotaRombongan} colSpan={12} />
             )}

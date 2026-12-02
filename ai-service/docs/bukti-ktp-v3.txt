@@ -1,0 +1,36 @@
+=== STATUS SERVICE ===
+  deteksi_ktp : yolov10n-ktp-v6
+  ocr         : EasyOCR-id-en
+  wajah       : buffalo_l
+  dss         : TOPSIS (ahp-eigenvector-v1)
+  rag         : 123 chunk
+  llm         : qwen2.5:3b
+  ambang: {'yolo_conf': 0.8, 'ocr_conf_min': 0.8, 'wajah_1to1': 0.42, 'wajah_1ton': 0.52, 'wajah_margin_min': 0.05}
+
+=== MODUL DETEKSI KTP + OCR ===
+  sampel                : 35
+  KTP tidak terdeteksi  : 3
+  akurasi NIK           : 18/35 = 51.43%
+  akurasi Nama          : 3/35 = 8.57%
+  latensi p50 / p95     : 3741 ms / 6945 ms
+  ketidaksesuaian:
+    - E1_002.jpg: Nama 'CORONAN' != 'IBNU SAID'
+    - E1_003.jpg: Nama '' != 'LIDWINA LAMTIAR SIANTURI'
+    - E1_004.jpg: Nama '' != 'PRENGKIJAKIMAN DAMANIK'
+    - E1_005.jpg: Nama 'SUUASTRI' != 'SULASTRI'
+    - E1_006.jpg: Nama '' != 'RINA'
+    - E1_007.jpg: Nama '' != 'SUNARDI SIMATUPANG'
+    - E1_008.jpg: NIK '1174031810900031' != '1174031810900003'
+    - E1_008.jpg: Nama 'JEFRY STEEVEN LAKLLAKI COLDARAH JL SIDODADI MEDAN NMUR BUDDHA' != 'JEFRY STEEVEN'
+    - E1_010.jpg: Nama '' != 'SOFI ANISA NAINGGOLAN'
+    - E2_001.jpg: e-KTP tidak terdeteksi pada gambar. Pastikan kartu terlihat penuh dan tidak terpotong.
+    - E2_002.jpg: Nama 'KOTA JAWA BARAT TASIKMALAYA LAHI RANI' != 'RANI YULIANI MARTINI'
+    - E2_003.jpg: Nama 'HABLEY KP DAAH LENBUA GEDE OOIFO A RIAAGAS LA 'TISARI ISLN' != 'HABIBAH'
+    - E2_004.jpg: Nama '' != 'NANANG RASMANA'
+    - E2_005.jpg: NIK '3215252303700032' != '3215252303700003'
+    - E2_005.jpg: Nama 'USEF ARIZONA' != 'USEP ARIZONA'
+    ... dan 31 lainnya
+
+Bandingkan angka di atas dengan hasil pengujian model di notebook Anda.
+Selisih yang berarti menandakan masalah preprocessing, bukan model —
+periksa urutan kanal BGR/RGB, resize di sisi klien, dan rotasi EXIF.

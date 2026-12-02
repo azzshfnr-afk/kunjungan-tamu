@@ -1,0 +1,52 @@
+{
+  "modul": "OCR ekstraksi KTP (NIK + Nama)",
+  "tanggal": "2026-10-18 03:40",
+  "pipeline": "YOLOv10n V6 (conf 0.5, top-1 crop) -> PaddleOCR rec -> parsing NIK/Nama",
+  "detektor": "/content/drive/MyDrive/skripsi_ktp/model_final/ktp_detector_yolov10n_v6_FINAL.pt",
+  "model_rec_dipilih": "stock",
+  "catatan_model": "PP-OCRv5_mobile_rec bawaan (stock) - fine-tune belum mengalahkannya",
+  "basis_arsitektur": "PP-OCRv5_mobile_rec",
+  "use_space_char": true,
+  "strategi_data": "latih pada data sintetis (teks fiktif), validasi pada data nyata yang tidak pernah dilatih",
+  "data_latih_rec": {
+    "train_sintetis": 11500,
+    "train_dummy": 0,
+    "train_nyata": 0,
+    "val_nyata": 80,
+    "val_sintetis": 500,
+    "catatan": "label nama ditulis BERSPASI - inilah yang diajarkan ke model; tidak ada data nyata di set latih, sehingga validasi tetap sah"
+  },
+  "hasil": [
+    {
+      "mesin": "PaddleOCR fine-tuned",
+      "n": 54,
+      "NIK exact (%)": 38.9,
+      "NIK akurasi karakter (%)": 71.3,
+      "NIK lolos validasi (%)": 64.8,
+      "Nama exact (%)": 3.7,
+      "Nama exact TANPA spasi (%)": 5.6,
+      "Nama CER rata2": 0.954,
+      "Sukses penuh (%)": 0.0,
+      "Waktu median (ms)": 266.7
+    },
+    {
+      "mesin": "PaddleOCR stock",
+      "n": 54,
+      "NIK exact (%)": 64.8,
+      "NIK akurasi karakter (%)": 82.4,
+      "NIK lolos validasi (%)": 79.6,
+      "Nama exact (%)": 9.3,
+      "Nama exact TANPA spasi (%)": 14.8,
+      "Nama CER rata2": 0.855,
+      "Sukses penuh (%)": 9.3,
+      "Waktu median (ms)": 288.1
+    }
+  ],
+  "etika_data": "Data latih seluruhnya fiktif (sintetis/dummy). Transkripsi KTP nyata tidak diperluas karena memuat data pribadi; pemakaiannya dibatasi pada 53 gambar yang sudah dilabeli untuk validasi.",
+  "keterbatasan": [
+    "Evaluasi memakai crop dari prediksi YOLO (jalur produksi), sehingga angka mencakup galat deteksi + galat OCR.",
+    "Set validasi nyata kecil (puluhan baris); selisih kecil tidak bermakna tanpa uji McNemar.",
+    "Model dilatih pada teks sintetis, sehingga ragam degradasi nyata (pantulan cahaya, kartu tertekuk, tinta pudar) mungkin belum terwakili.",
+    "Hanya field NIK dan Nama yang diekstraksi sesuai kebutuhan sistem."
+  ]
+}

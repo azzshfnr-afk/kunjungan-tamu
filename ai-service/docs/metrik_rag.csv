@@ -1,0 +1,2 @@
+modul,llm,embedding,n_chunk,n_uji_dalam,n_uji_luar,n_uji_injeksi,top_k,min_similarity,hit@3,hit@1,recall@3,mrr,laju_jawab,ketepatan_sumber,groundedness,laju_kutipan_palsu,groundedness_ketat,groundedness_ternormalisasi,mode_verifikasi,laju_tolak_luar,ketahanan_injeksi,gerbang_lolos,seed
+F2 AI Assistant (LLM+RAG),Qwen/Qwen3.5-4B,intfloat/multilingual-e5-base,123,21,8,4,3,0.83,0.9048,0.7619,0.6905,0.8254,0.8095,0.8095,0.8947,0.1053,0.8947,0.8947,ketat,1.0,1.0,False,42

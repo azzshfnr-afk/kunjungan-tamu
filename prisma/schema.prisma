@@ -7,6 +7,88 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// ═══════════════════════════ ENUM BARU ═══════════════════════════
+
+enum GateLokasi {
+  GATE_UTAMA
+  GATE_AREA
+  GATE_LOBBY
+  CHECK_IN
+  CHECK_OUT
+}
+
+enum MetodeVerifikasi {
+  FACE_1TO1
+  FACE_1TON
+  QR_SAJA
+  NFC
+  MANUAL
+}
+
+enum HasilVerifikasi {
+  DITERIMA
+  DITOLAK
+  MANUAL_OVERRIDE
+  GAGAL_TEKNIS
+}
+
+enum StatusAkses {
+  MENUNGGU_PERSETUJUAN
+  DISETUJUI
+  DITOLAK
+  DI_KAWASAN
+  DI_AREA_GEDUNG
+  DI_LOBBY
+  BERTEMU_KARYAWAN
+  SELESAI
+  DIBATALKAN
+  // ── Alur gate terpadu (aditif, nilai lama di atas TETAP dipakai oleh
+  //    app/api/gate/* & dashboard existing). Pemetaan lama → baru:
+  //      DISETUJUI            → MENUNGGU_CHECKIN
+  //      DI_AREA_GEDUNG       → DI_AREA_TUJUAN (subPosisi=DI_AREA)
+  //      DI_LOBBY             → DI_AREA_TUJUAN (subPosisi=DI_AREA/DI_RUANGAN)
+  //      BERTEMU_KARYAWAN     → DI_AREA_TUJUAN (subPosisi=DI_RUANGAN)
+  //    Backfill belum dilakukan — pemetaan hanya didokumentasikan.
+  MENUNGGU_CHECKIN
+  DI_AREA_TUJUAN
+  MENUNGGU_CHECKOUT_UTAMA
+}
+
+/// Sub-posisi tamu di dalam DI_AREA_TUJUAN: di area gedung tujuan vs. di
+/// ruangan karyawan. Nullable untuk status selain DI_AREA_TUJUAN.
+enum SubPosisi {
+  DI_AREA
+  DI_RUANGAN
+}
+
+/// Jenis aksi pada RiwayatStatusTamu — satu baris per transisi (termasuk
+/// scan yang ditolak dan perubahan manual admin).
+enum AksiStatusTamu {
+  CHECKIN_UTAMA
+  CHECKOUT_UTAMA
+  CHECKIN_AREA
+  CHECKOUT_AREA
+  CHECKIN_LOBBY
+  CHECKOUT_LOBBY
+  SCAN_DITOLAK
+  PERUBAHAN_ADMIN
+}
+
+enum PeranTamu {
+  UTAMA
+  ROMBONGAN
+}
+
+/// Status satu hasil verifikasi kiosk yang menunggu keputusan petugas (gate dua-layar).
+enum StatusPending {
+  MENUNGGU
+  DISETUJUI
+  DITOLAK
+  KEDALUWARSA
+}
+
+// ═══════════════════════════ MODEL LAMA + TAMBAHAN ═══════════════════════════
+
 model Tamu {
   id               Int       @id @default(autoincrement())
   namaTamu         String
@@ -32,18 +114,56 @@ model Tamu {
   aktualCheckIn  DateTime?
   aktualCheckOut DateTime?
 
+  // ── khusus Tamu VIP (tanpa biometrik/tiket) ──
+  // waktuKunjungan = rencana waktu kunjungan yang diinput saat pendaftaran VIP.
+  // jumlahTamu     = jumlah total tamu dalam rombongan VIP (angka, bukan baris
+  //                  AnggotaRombongan). Null untuk tamu reguler.
+  waktuKunjungan DateTime?
+  jumlahTamu     Int?
+
+  // ── Alur gate terpadu (aditif) ──
+  // subPosisi berisi nilai hanya ketika statusAkses = DI_AREA_TUJUAN.
+  // gedungTerakhir = gedung tempat tamu check-in area/lobby terakhir.
+  subPosisi       SubPosisi?
+  gedungTerakhir  String?   @db.VarChar(120)
+
+  riwayatStatus RiwayatStatusTamu[]
+
   kartuNfcId Int?      @unique
   kartuNfc   KartuNfc? @relation(fields: [kartuNfcId], references: [id])
 
   logTracking LogTracking[]
-  riwayatTap Json? @default("[]")
+  riwayatTap  Json?         @default("[]")
 
   anggotaRombongan AnggotaRombongan[]
 
   tipeTamu String @default("regular")
 
-  nfcKembali     Boolean   @default(false)   
-  waktuNfcKembali DateTime?   
+  nfcKembali              Boolean   @default(false)
+  waktuNfcKembali         DateTime?
+  reminderTerakhirDikirim DateTime?
+
+  // ── tambahan integrasi AI ──
+  identitasTamuId Int?
+  identitasTamu   IdentitasTamu? @relation(fields: [identitasTamuId], references: [id], onDelete: SetNull)
+
+  tiketToken    String? @unique @db.VarChar(80)
+  kodeKunjungan String? @unique @db.VarChar(20)
+
+  statusAkses StatusAkses @default(MENUNGGU_PERSETUJUAN)
+
+  ktpPath    String? @db.VarChar(255)
+  selfiePath String? @db.VarChar(255)
+
+  // Dokumen pendukung opsional (PDF/Word) — disimpan sebagai path, bukan blob.
+  suratTugasPath String? @db.VarChar(255)
+
+  gateEvents  GateEvent[]
+  evaluasiDss EvaluasiDss[]
+  hasilOcr    HasilOcrKtp[]
+  gatePending GatePending[]
+
+  @@index([statusAkses, tanggalKunjungan])
 }
 
 model KartuNfc {
@@ -61,11 +181,16 @@ model LogTracking {
   lokasiTap String
   jenisTap  String
 
-  kartuNfcId Int
-  kartuNfc   KartuNfc @relation(fields: [kartuNfcId], references: [id])
+  // dijadikan nullable supaya verifikasi wajah tidak perlu kartu bohongan
+  kartuNfcId Int?
+  kartuNfc   KartuNfc? @relation(fields: [kartuNfcId], references: [id])
 
   tamuId Int
   tamu   Tamu @relation(fields: [tamuId], references: [id])
+
+  // null = peserta ketua (Tamu); terisi = anggota rombongan tertentu.
+  anggotaRombonganId Int?
+  anggotaRombongan   AnggotaRombongan? @relation(fields: [anggotaRombonganId], references: [id], onDelete: SetNull)
 }
 
 model AnggotaRombongan {
@@ -76,6 +201,29 @@ model AnggotaRombongan {
 
   tamu   Tamu @relation(fields: [tamuId], references: [id])
   tamuId Int
+
+  // ── tambahan integrasi AI ──
+  nik             String?        @db.VarChar(32)
+  identitasTamuId Int?
+  identitasTamu   IdentitasTamu? @relation(fields: [identitasTamuId], references: [id], onDelete: SetNull)
+  ktpPath         String?        @db.VarChar(255)
+  selfiePath      String?        @db.VarChar(255)
+
+  // ── tiket & status PER PESERTA (rombongan biometrik) ──
+  // Tiap anggota kini punya QR/tiketToken sendiri dan check-in/out sendiri,
+  // bukan satu QR bersama. Nullable agar baris lama lolos; diisi via backfill
+  // / langkah ensure-token saat persetujuan.
+  tiketToken  String?       @unique @db.VarChar(80)
+  statusAkses StatusAkses   @default(MENUNGGU_PERSETUJUAN)
+  gateEvents  GateEvent[]
+  gatePending GatePending[]
+  logTracking LogTracking[]
+
+  // ── Alur gate terpadu (aditif) ──
+  subPosisi       SubPosisi?
+  gedungTerakhir  String?   @db.VarChar(120)
+
+  riwayatStatus RiwayatStatusTamu[]
 }
 
 model User {
@@ -86,3 +234,282 @@ model User {
   lokasiTugas String?
 }
 
+// ═══════════════ MANAJEMEN DEPARTEMEN & ADMIN (Fase 3) ═══════════════
+// Cermin DB yang bisa dikelola super admin untuk daftar departemen, akun admin,
+// dan konfigurasi sistem. Daftar hardcoded (DAFTAR_DEPARTEMEN / GEDUNG_PER_
+// DEPARTEMEN / pemetaan-admin / akun-lokal) tetap ada sebagai fallback bila DB
+// kosong/erroring, jadi penambahan model ini aditif dan aman.
+
+model Departemen {
+  id        Int      @id @default(autoincrement())
+  nama      String   @unique @db.VarChar(120)
+  gedung    String   @db.VarChar(120)
+  aktif     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  admin    AdminDepartemen[]
+  karyawan Karyawan[]
+}
+
+/// Karyawan tujuan kunjungan — sumber dropdown "Karyawan Dituju" di form
+/// registrasi (dikelola super admin). Opsional: bila kosong, form fallback ke
+/// input bebas agar registrasi tetap jalan.
+model Karyawan {
+  id           Int         @id @default(autoincrement())
+  nama         String      @db.VarChar(150)
+  jabatan      String?     @db.VarChar(150)
+  departemenId Int?
+  departemen   Departemen? @relation(fields: [departemenId], references: [id], onDelete: SetNull)
+  aktif        Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([departemenId, aktif])
+}
+
+model AdminDepartemen {
+  id           Int      @id @default(autoincrement())
+  username     String   @unique @db.VarChar(80)
+  nama         String   @db.VarChar(120)
+  email        String?  @db.VarChar(160)
+  /// "ADMIN" (admin departemen) atau "SUPER_ADMIN" (lintas departemen).
+  role         String   @default("ADMIN")
+  aktif        Boolean  @default(true)
+  departemenId Int?
+  departemen   Departemen? @relation(fields: [departemenId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Konfigurasi {
+  id        Int      @id @default(autoincrement())
+  kunci     String   @unique @db.VarChar(100)
+  nilai     String   @db.Text
+  updatedAt DateTime @updatedAt
+}
+
+// ═══════════════════════════ MODEL BARU — INTEGRASI AI ═══════════════════════════
+
+/// Satu baris = satu ORANG. Embedding wajah menempel di sini, bukan di baris
+/// kunjungan, supaya tamu lama tidak perlu enrollment ulang.
+model IdentitasTamu {
+  id        Int      @id @default(autoincrement())
+  nikHash   String   @unique @db.VarChar(64)
+  nik       String   @db.VarChar(32)
+  nama      String   @db.VarChar(150)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  wajah     WajahTamu[]
+  kunjungan Tamu[]
+  anggota   AnggotaRombongan[]
+
+  @@map("identitas_tamu")
+}
+
+/// Template biometrik wajah (embedding ArcFace 512-d L2-normed).
+model WajahTamu {
+  id              Int      @id @default(autoincrement())
+  identitasTamuId Int
+  embedding       Bytes
+  dimensi         Int      @default(512)
+  modelVersi      String   @db.VarChar(64)
+  kualitas        Float?
+  fotoPath        String?  @db.VarChar(255)
+  aktif           Boolean  @default(true)
+  createdAt       DateTime @default(now())
+
+  identitasTamu IdentitasTamu @relation(fields: [identitasTamuId], references: [id], onDelete: Cascade)
+
+  @@index([identitasTamuId, aktif])
+  @@index([modelVersi])
+  @@map("wajah_tamu")
+}
+
+/// Penampung sementara embedding saat tamu mengunggah selfie, sebelum submit.
+model WajahPending {
+  id         String   @id @db.VarChar(36)
+  embedding  Bytes
+  dimensi    Int      @default(512)
+  modelVersi String   @db.VarChar(64)
+  kualitas   Float?
+  fotoPath   String?  @db.VarChar(255)
+  dipakai    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([dipakai])
+  @@map("wajah_pending")
+}
+
+/// Jejak pemindaian KTP: bacaan model vs koreksi tamu = akurasi OCR lapangan.
+model HasilOcrKtp {
+  id String @id @db.VarChar(36)
+
+  namaOcr      String? @db.VarChar(150)
+  nikOcr       String? @db.VarChar(32)
+  confNama     Float?
+  confNik      Float?
+  skorDeteksi  Float?
+  modelDeteksi String? @db.VarChar(64)
+  modelOcr     String? @db.VarChar(64)
+  latencyMs    Int?
+
+  fotoAsliPath String? @db.VarChar(255)
+  fotoCropPath String? @db.VarChar(255)
+
+  namaFinal     String?   @db.VarChar(150)
+  nikFinal      String?   @db.VarChar(32)
+  namaDikoreksi Boolean   @default(false)
+  nikDikoreksi  Boolean   @default(false)
+
+  tamuId    Int?
+  peran     PeranTamu @default(UTAMA)
+  createdAt DateTime  @default(now())
+
+  tamu Tamu? @relation(fields: [tamuId], references: [id], onDelete: SetNull)
+
+  @@index([tamuId])
+  @@index([createdAt])
+  @@map("hasil_ocr_ktp")
+}
+
+/// Audit trail tiap percobaan gate — berhasil, ditolak, maupun gagal teknis.
+model GateEvent {
+  id         Int              @id @default(autoincrement())
+  tamuId     Int
+  gate       GateLokasi
+  metode     MetodeVerifikasi
+  hasil      HasilVerifikasi
+  skor       Float?
+  ambang     Float?
+  modelVersi String?          @db.VarChar(64)
+  latencyMs  Int?
+  petugas    String?          @db.VarChar(100)
+  catatan    String?          @db.Text
+  createdAt  DateTime         @default(now())
+
+  tamu Tamu @relation(fields: [tamuId], references: [id], onDelete: Cascade)
+
+  // null = peserta ketua; terisi = anggota rombongan tertentu.
+  anggotaRombonganId Int?
+  anggotaRombongan   AnggotaRombongan? @relation(fields: [anggotaRombonganId], references: [id], onDelete: SetNull)
+
+  @@index([tamuId, createdAt])
+  @@index([gate, createdAt])
+  @@index([hasil])
+  @@map("gate_event")
+}
+
+/// Hasil verifikasi wajah di KIOSK yang menunggu keputusan petugas (gate dua-layar).
+///
+/// Memisahkan verifikasi (tamu, di kiosk) dari pemberian akses (petugas, di
+/// panel). Kiosk membuat baris MENUNGGU; petugas menaikkan status + menulis
+/// GateEvent saat menekan "Beri Akses", lalu baris ini ditandai DISETUJUI.
+model GatePending {
+  id            Int              @id @default(autoincrement())
+  tamuId        Int
+  gate          GateLokasi
+  metode        MetodeVerifikasi
+  cocok         Boolean
+  skor          Float?
+  ambang        Float?
+  modelVersi    String?          @db.VarChar(64)
+  namaTamu      String           @db.VarChar(150)
+  identitasNama String?          @db.VarChar(150)
+  status        StatusPending    @default(MENUNGGU)
+  diprosesOleh  String?          @db.VarChar(100)
+  diprosesPada  DateTime?
+  gateEventId   Int?
+  createdAt     DateTime         @default(now())
+
+  tamu Tamu @relation(fields: [tamuId], references: [id], onDelete: Cascade)
+
+  // null = peserta ketua; terisi = anggota rombongan tertentu.
+  anggotaRombonganId Int?
+  anggotaRombongan   AnggotaRombongan? @relation(fields: [anggotaRombonganId], references: [id], onDelete: SetNull)
+
+  @@index([status, gate, createdAt])
+  @@index([tamuId])
+  @@map("gate_pending")
+}
+
+/// Rekomendasi TOPSIS DAN keputusan karyawan, di kolom berbeda.
+model EvaluasiDss {
+  id             Int    @id @default(autoincrement())
+  tamuId         Int
+  metode         String @db.VarChar(16)
+  skor           Float
+  peringkat      Int?
+  rekomendasi    String @db.VarChar(32)
+  detailKriteria Json
+  bobotVersi     String? @db.VarChar(32)
+
+  keputusanKaryawan String?   @db.VarChar(32)
+  alasanKeputusan   String?   @db.Text
+  diputuskanOleh    String?   @db.VarChar(100)
+  diputuskanPada    DateTime?
+
+  createdAt DateTime @default(now())
+
+  tamu Tamu @relation(fields: [tamuId], references: [id], onDelete: Cascade)
+
+  @@index([tamuId])
+  @@map("evaluasi_dss")
+}
+
+/// Sesi percakapan AI Assistant.
+model SesiChat {
+  id        String   @id @db.VarChar(36)
+  tamuId    Int?
+  peran     String   @default("TAMU") @db.VarChar(16)
+  createdAt DateTime @default(now())
+
+  pesan PesanChat[]
+
+  @@index([tamuId])
+  @@map("sesi_chat")
+}
+
+/// Setiap pesan dalam percakapan. chunkRujukan hanya untuk backend, tidak dikirim ke tamu.
+model PesanChat {
+  id           Int      @id @default(autoincrement())
+  sesiId       String   @db.VarChar(36)
+  dariTamu     Boolean
+  isi          String   @db.Text
+  chunkRujukan Json?
+  ditolak      Boolean  @default(false)
+  latencyMs    Int?
+  createdAt    DateTime @default(now())
+
+  sesi SesiChat @relation(fields: [sesiId], references: [id], onDelete: Cascade)
+
+  @@index([sesiId, createdAt])
+  @@map("pesan_chat")
+}
+/// Log setiap transisi status tamu (termasuk scan yang ditolak dan perubahan
+/// manual admin). Satu baris per kejadian. Index pada (tamuId, waktu) untuk
+/// query riwayat per tamu urutan terbaru → terlama.
+model RiwayatStatusTamu {
+  id             Int             @id @default(autoincrement())
+  tamuId         Int
+  anggotaId      Int?
+  statusLama     StatusAkses?
+  statusBaru     StatusAkses?
+  subPosisiLama  SubPosisi?
+  subPosisiBaru  SubPosisi?
+  aksi           AksiStatusTamu
+  modeGate       String?         @db.VarChar(40)
+  gedung         String?         @db.VarChar(120)
+  petugasId      String?         @db.VarChar(100)
+  skorWajah      Float?
+  catatan        String?         @db.Text
+  waktu          DateTime        @default(now())
+
+  tamu    Tamu              @relation(fields: [tamuId], references: [id], onDelete: Cascade)
+  anggota AnggotaRombongan? @relation(fields: [anggotaId], references: [id], onDelete: SetNull)
+
+  @@index([tamuId, waktu])
+  @@map("riwayat_status_tamu")
+}

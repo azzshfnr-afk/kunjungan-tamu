@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
+import RiwayatGateSection from "@/components/RiwayatGateSection";
 
 import { Calendar as CalendarUI } from "@/components/ui/calendar";
 import { Input }    from "@/components/ui/input";
@@ -858,6 +859,11 @@ export default function LaporanPage() {
               <div className="flex justify-between items-center py-1.5">
                 <span className="text-sm text-gray-500">Status</span>
                 {detailTamu && <StatusBadge status={getStatus(detailTamu)} />}
+              </div>
+
+              {/* ── Riwayat Gate (RiwayatStatusTamu) ─────────────────── */}
+              <div className="mt-4 border-t pt-4">
+                <RiwayatGateSection tamuId={detailTamu?.id ?? null} />
               </div>
             </div>
           </div>

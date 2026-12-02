@@ -1,0 +1,3 @@
+model,n_enroll,n_probe_genuine,n_probe_impostor,rank1_%,rank5_%,TPIR@FPIR0.01_%,thr_FPIR0.01,fpir_tercapai_0.01,TPIR@FPIR0.001_%,thr_FPIR0.001,fpir_tercapai_0.001,EER_%,thr_EER,thr_FMR0.01,FNMR_pada_thr_%,ms_rec_median,ms_total_median
+buffalo_l,50,137,218,97.1,97.1,97.1,0.2748,0.0138,97.1,0.2949,0.0046,2.92,0.115,0.1455,2.9,380.6,418.2
+buffalo_s,50,137,218,97.1,97.1,97.1,0.2637,0.0138,97.1,0.2796,0.0046,2.92,0.1322,0.1666,2.9,1.4,39.0

@@ -1,0 +1,96 @@
+{
+  "modul": "Biometrik wajah — enrollment + identifikasi 1:N untuk e-Visitor",
+  "tanggal": "2026-10-20 15:33",
+  "MODE_SIMULASI": false,
+  "pipeline": "foto wajah -> detektor SCRFD (buffalo_l) -> align 112x112 -> backbone ArcFace -> embedding 512-d L2-normed -> cosine vs galeri -> threshold",
+  "model_final": "buffalo_s",
+  "threshold_produksi": 0.2637,
+  "sumber_threshold": "FPIR=0.01 (open-set, 1:N)",
+  "gerbang_mutu_lolos": true,
+  "alasan_gerbang": "lolos",
+  "kesetaraan_perbandingan": {
+    "mode": "detektor_sama",
+    "detektor_bersama": "buffalo_l",
+    "ukuran_align": 112,
+    "catatan": "deteksi + align dilakukan SEKALI; crop 112x112 yang identik diberikan ke setiap backbone, sehingga satu-satunya variabel adalah backbone rekognisi",
+    "n_identitas_enroll": 50,
+    "n_identitas_galeri": 50,
+    "n_probe_genuine": 137,
+    "n_probe_impostor": 219,
+    "detection_yield_%": 99.8
+  },
+  "hasil": [
+    {
+      "model": "buffalo_l",
+      "n_enroll": 50,
+      "n_probe_genuine": 137,
+      "n_probe_impostor": 218,
+      "rank1_%": 97.1,
+      "rank5_%": 97.1,
+      "TPIR@FPIR0.01_%": 97.1,
+      "thr_FPIR0.01": 0.2748,
+      "fpir_tercapai_0.01": 0.0138,
+      "TPIR@FPIR0.001_%": 97.1,
+      "thr_FPIR0.001": 0.2949,
+      "fpir_tercapai_0.001": 0.0046,
+      "EER_%": 2.92,
+      "thr_EER": 0.115,
+      "thr_FMR0.01": 0.1455,
+      "FNMR_pada_thr_%": 2.9,
+      "ms_rec_median": 380.6,
+      "ms_total_median": 418.2
+    },
+    {
+      "model": "buffalo_s",
+      "n_enroll": 50,
+      "n_probe_genuine": 137,
+      "n_probe_impostor": 218,
+      "rank1_%": 97.1,
+      "rank5_%": 97.1,
+      "TPIR@FPIR0.01_%": 97.1,
+      "thr_FPIR0.01": 0.2637,
+      "fpir_tercapai_0.01": 0.0138,
+      "TPIR@FPIR0.001_%": 97.1,
+      "thr_FPIR0.001": 0.2796,
+      "fpir_tercapai_0.001": 0.0046,
+      "EER_%": 2.92,
+      "thr_EER": 0.1322,
+      "thr_FMR0.01": 0.1666,
+      "FNMR_pada_thr_%": 2.9,
+      "ms_rec_median": 1.4,
+      "ms_total_median": 39.0
+    }
+  ],
+  "mcnemar_rank1": [
+    {
+      "model_a": "buffalo_l",
+      "model_b": "buffalo_s",
+      "dua_benar": 133,
+      "dua_salah": 4,
+      "hanya_a": 0,
+      "hanya_b": 0,
+      "p_mcnemar": 1.0,
+      "bermakna_0.05": false,
+      "unggul": "seri"
+    }
+  ],
+  "aturan_pemilihan": [
+    "Prioritas 1: TPIR @ FPIR=1% — gerbang harus mengenali sambil menolak non-terdaftar",
+    "Prioritas 2: Rank-1 closed-set",
+    "Prioritas 3: waktu median total (ms), target < 1000",
+    "Tukar juara bila TPIR naik DAN rank-1 >= juara - 1 pp",
+    "Gerbang mutu: semua TPIR@1%FPIR < 80% -> STOP, perbaiki data"
+  ],
+  "jejak_keputusan": [
+    "mulai: buffalo_l",
+    "buffalo_s vs buffalo_l: seri akurasi, buffalo_s lebih cepat (39 < 418 ms) -> tukar"
+  ],
+  "keterbatasan": [
+    "Galeri kecil (puluhan identitas): rank-1 lebih optimistis daripada di populasi tamu sebenarnya karena jumlah pesaing sedikit.",
+    "FPIR terhalus yang dapat diukur dibatasi jumlah impostor; \"fpir_tercapai\" dilaporkan apa adanya.",
+    "Foto enrollment dan probe diambil pada kondisi terbatas; variasi pencahayaan, pose, masker, dan kacamata belum diuji sistematis.",
+    "Backbone dipakai pralatih tanpa fine-tune — disengaja: data puluhan wajah tidak cukup untuk melatih ulang ArcFace tanpa merusaknya.",
+    "Evaluasi memakai detektor bersama, sehingga angka mencerminkan backbone rekognisi, bukan paket utuh beserta detektornya."
+  ],
+  "catatan_pii": "Galeri menyimpan embedding, bukan foto. Embedding tetap data biometrik: enkripsi saat diam, hapus atas permintaan tamu, perlu consent tertulis saat enrollment."
+}

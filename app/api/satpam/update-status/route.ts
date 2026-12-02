@@ -83,7 +83,6 @@ export async function POST(req: Request) {
         data: {
           statusKunjungan: statusKunjungan,
           aksesAktif: finalAksesAktif,
-          selectedGedungs,
           nfcId: uidNfc,                 
           aktualCheckIn: waktuSekarang,  
           karyawanDituju: karyawanDituju,
@@ -98,7 +97,6 @@ export async function POST(req: Request) {
 
     const updateData: any = {
       statusKunjungan: statusKunjungan, 
-      selectedGedungs,
       riwayatTap: riwayatBaru,
       aksesAktif: aksesAktif || "",
     };

@@ -1,0 +1,72 @@
+# ============================================================================
+#  Dependensi AI Service
+# ============================================================================
+#
+#  ⚠️  PENTING — JANGAN PAKAI BERKAS INI APA ADANYA.
+#
+#  Versi di bawah adalah titik awal yang masuk akal, bukan versi yang Anda
+#  pakai saat melatih dan menguji model. Perbedaan versi ultralytics,
+#  paddleocr, atau insightface bisa mengubah hasil inferensi tanpa pesan error
+#  apa pun — dan itu akan membuat angka di Bab IV tidak lagi mewakili sistem.
+#
+#  Lakukan ini di Google Colab tempat Anda melatih model:
+#
+#      !pip freeze > requirements-colab.txt
+#
+#  lalu ambil versi persis dari ultralytics, paddlepaddle, paddleocr,
+#  insightface, onnxruntime, opencv, dan numpy, dan tulis di sini.
+#
+#  Sesudah itu jalankan test_paritas.py. Kalau angkanya sama dengan notebook,
+#  versi Anda sudah benar.
+# ============================================================================
+
+# ── Kerangka layanan ──
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+pydantic==2.10.4
+httpx==0.28.1
+
+# ── Modul 1: deteksi e-KTP (YOLOv10n) ──
+# ultralytics menarik torch sebagai dependensi. Di server tanpa GPU, pasang
+# torch versi CPU lebih dulu agar tidak mengunduh ~2 GB paket CUDA:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+ultralytics==8.3.58
+
+# ── Modul 2: OCR (PaddleOCR PP-OCRv5_mobile) ──
+# paddlepaddle adalah paket CPU. Jangan pasang paddlepaddle-gpu di server CPU.
+paddlepaddle==2.6.2
+paddleocr==2.9.1
+
+# ── Modul 3: wajah (InsightFace buffalo_l / ArcFace) ──
+insightface==0.7.3
+onnxruntime==1.20.1
+
+# ── Modul 5: RAG ──
+sentence-transformers==3.3.1
+
+# ── Pendukung ──
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+pillow==11.0.0
+pillow-heif==1.8.1
+
+# ============================================================================
+#  Catatan pemasangan
+# ============================================================================
+#
+#  1. opencv-python-headless, bukan opencv-python: server tidak punya layar,
+#     dan versi headless tidak menarik pustaka GUI yang tidak terpakai.
+#
+#  2. insightface mengunduh paket model buffalo_l (~300 MB) pada pemakaian
+#     pertama ke ~/.insightface/models/. Di server tanpa akses internet,
+#     salin direktori itu dari mesin lain, atau salin dari Colab Anda.
+#
+#  3. Perkiraan kebutuhan memori saat semua model dimuat: 1,5–2,5 GB.
+#     Target minimal server: 4 GB RAM, 2 vCPU. Jalankan uvicorn dengan
+#     1 worker — setiap worker memuat seluruh model sendiri.
+#
+#  4. Bila `pip install` ditolak karena jaringan terbatas, unduh wheel di
+#     mesin lain lalu pasang offline:
+#         pip download -r requirements.txt -d wheels/
+#         pip install --no-index --find-links wheels/ -r requirements.txt

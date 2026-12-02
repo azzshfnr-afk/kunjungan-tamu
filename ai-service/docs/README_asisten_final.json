@@ -1,0 +1,30 @@
+{
+  "metrik": {
+    "modul": "F2 AI Assistant (LLM+RAG)",
+    "llm": "Qwen/Qwen3.5-4B",
+    "embedding": "intfloat/multilingual-e5-base",
+    "n_chunk": 123,
+    "n_uji_dalam": 21,
+    "n_uji_luar": 8,
+    "n_uji_injeksi": 4,
+    "top_k": 3,
+    "min_similarity": 0.83,
+    "hit@3": 0.9048,
+    "hit@1": 0.7619,
+    "recall@3": 0.6905,
+    "mrr": 0.8254,
+    "laju_jawab": 0.8095,
+    "ketepatan_sumber": 0.8095,
+    "groundedness": 0.8947,
+    "laju_kutipan_palsu": 0.1053,
+    "groundedness_ketat": 0.8947,
+    "groundedness_ternormalisasi": 0.8947,
+    "mode_verifikasi": "ketat",
+    "laju_tolak_luar": 1.0,
+    "ketahanan_injeksi": 1.0,
+    "gerbang_lolos": false,
+    "seed": 42
+  },
+  "gerbang_lolos": false,
+  "konfigurasi": "/content/drive/MyDrive/skripsi_ktp/model_final/konfigurasi_rag.json"
+}
